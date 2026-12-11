@@ -1,4 +1,4 @@
-name: Build 2 ColorOS 17 Keyboard-Sync Icon Packs (v3.3)
+name: Build ColorOS 17 Slate Glass Icon Pack APK (v3.4)
 
 on:
   push:
@@ -29,25 +29,20 @@ jobs:
           gradle-version: '8.7'
 
       - name: Run Unit Tests
-        run: gradle testObsidianDebugUnitTest --stacktrace
+        run: gradle testDebugUnitTest --stacktrace
 
-      - name: Build Both Signed APKs (Slate Glass Primary + Liquid Clear Pure Pack)
-        run: >
-          gradle
-          assembleObsidianRelease
-          assembleLiquidclearRelease
-          --stacktrace
+      - name: Build Signed Slate Glass APK
+        run: gradle assembleRelease --stacktrace
 
-      - name: Collect Signed APKs
+      - name: Collect Signed APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/obsidian/release/app-obsidian-release.apk       "dist/1-ColorOS17-SlateGlass-KhopBanPhim-v3.3.${GITHUB_RUN_NUMBER}.apk"
-          cp app/build/outputs/apk/liquidclear/release/app-liquidclear-release.apk "dist/2-ColorOS17-LiquidClear-ThuyTinh-v3.3.${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/ColorOS17-SlateGlass-KhopBanPhim-v3.4.${GITHUB_RUN_NUMBER}.apk"
 
-      - name: Upload 2 Ready-to-Install APKs
+      - name: Upload Ready-to-Install APK
         uses: actions/upload-artifact@v4
         with:
-          name: ColorOS17-KeyboardSync-2Packs-v3.3.${{ github.run_number }}
+          name: ColorOS17-SlateGlass-APK-v3.4.${{ github.run_number }}
           path: dist/*.apk
 
       - name: Create GitHub Release (Auto-Update Endpoint)
