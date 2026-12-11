@@ -47,7 +47,7 @@ data class RenderConfig(
 
 /**
  * High-precision Multi-Layer Optical Liquid Glass Icon Renderer:
- * - Supports ColorOS 17 Frosted 2-Layer Glass, Obsidian Dark Glass, Liquid Clear,
+ * - Supports Smoked Slate Glass matching ColorOS 17 Keyboard, Full-Bleed Gloss, Dynamic Monet,
  *   and 3D Convex Prism Liquid Crystal (dispersion rim + suspended glyph + colored caustics).
  * - Supports Live Dynamic Calendar & Clock icons and 2x2 Glass Folder rendering.
  */

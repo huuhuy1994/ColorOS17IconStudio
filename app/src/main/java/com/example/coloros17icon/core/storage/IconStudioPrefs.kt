@@ -52,7 +52,7 @@ class IconStudioPrefs(context: Context) {
         set(v) = prefs.edit().putString("active_preset_id", v).apply()
 
     var lightSyncPresetId: String
-        get() = prefs.getString("light_sync_preset_id", "liquid_clear_v3") ?: "liquid_clear_v3"
+        get() = prefs.getString("light_sync_preset_id", "full_bleed_gloss") ?: "full_bleed_gloss"
         set(v) = prefs.edit().putString("light_sync_preset_id", v).apply()
 
     var darkSyncPresetId: String
@@ -278,7 +278,7 @@ class IconStudioPrefs(context: Context) {
         val builtIn = listOf(
             ThemeProfile("prof_slate_kb", "1. Slate Glass · Khớp Bàn Phím", "slate_glass_kb", 84, 42, 82, 14, 64, 90, 70, 0, IconShapeMode.SQUIRCLE.name, GlyphStyle.MUTED_BRAND.name),
             ThemeProfile("prof_slate_mono", "2. Slate Glass · Trắng Tinh", "slate_glass_mono", 84, 42, 84, 14, 64, 90, 66, 0, IconShapeMode.SQUIRCLE.name, GlyphStyle.WHITE_3D.name),
-            ThemeProfile("prof_clear", "3. Liquid Clear · Thủy Tinh", "liquid_clear_v3", 30, 24, 94, 14, 62, 90, 46, 0, IconShapeMode.SQUIRCLE.name, GlyphStyle.WHITE_3D.name)
+            ThemeProfile("prof_fullbleed", "3. Full-Bleed Gloss · Nguyên Bản", "full_bleed_gloss", 95, 12, 88, 14, 68, 90, 58, 0, IconShapeMode.SQUIRCLE.name, GlyphStyle.ORIGINAL_BRAND.name)
         )
         val raw = prefs.getString("custom_profiles_json", "").orEmpty()
         if (raw.isBlank()) return builtIn

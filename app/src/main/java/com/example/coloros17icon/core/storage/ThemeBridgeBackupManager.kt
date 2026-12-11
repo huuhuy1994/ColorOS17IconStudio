@@ -58,7 +58,7 @@ object ThemeBridgeBackupManager {
             if (obj.optString("schema").startsWith("coloros17_icon_studio")) {
                 ImportedThemeState(
                     sourceType = "ICON_STUDIO",
-                    presetId = obj.optString("active_preset_id", "liquid_clear_v3"),
+                    presetId = obj.optString("active_preset_id", "slate_glass_kb"),
                     panelOpacityPct = obj.optInt("panel_opacity_pct", 62).coerceIn(10, 95),
                     blurRadius = obj.optInt("glass_blur_radius", 38).coerceIn(0, 80),
                     borderGlowPct = obj.optInt("border_glow_pct", 72).coerceIn(0, 100),
@@ -76,7 +76,7 @@ object ThemeBridgeBackupManager {
                     2 -> "glacier_blue"
                     3 -> "slate_glass_kb"
                     4 -> "aurora_lavender"
-                    else -> if (kbThemeMode == 2) "slate_glass_kb" else "liquid_clear_v3"
+                    else -> if (kbThemeMode == 2) "slate_glass_kb" else "slate_glass_kb"
                 }
                 val accentIdx = obj.optInt("accent_preset_index", 0)
                 val hexFromKb = obj.optString("custom_accent_hex", "").ifBlank {

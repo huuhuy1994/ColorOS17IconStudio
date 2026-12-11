@@ -2,7 +2,7 @@ package com.example.coloros17icon.core.render
 
 enum class PresetGroup(val title: String) {
     KEYBOARD_SYNC("Đồng bộ Bàn phím ColorOS 17"),
-    CRYSTAL_CLEAR("Kính Trong Suốt & Nguyên Bản")
+    COMPANION("Biến thể Bổ sung")
 }
 
 enum class GlyphStyle(val label: String) {
@@ -46,9 +46,8 @@ data class GlassPreset(
 )
 
 /**
- * Curated 5-Preset Studio Catalog (v3.2):
- * Trimmed redundant legacy styles to focus strictly on the 2 Keyboard-Matched Flagship styles
- * plus clean utility modes.
+ * Curated 4-Preset Studio Catalog (v3.4):
+ * Focused on Smoked Slate Glass matching ColorOS 17 Keyboard.
  */
 object PresetCatalog {
 
@@ -94,29 +93,10 @@ object PresetCatalog {
             topEdgeSpecular = true
         ),
         GlassPreset(
-            id = "liquid_clear_v3",
-            name = "Liquid Clear · Thủy Tinh",
-            shortName = "✦ Liquid Clear",
-            group = PresetGroup.CRYSTAL_CLEAR,
-            description = "Thủy tinh trong suốt không màu kiểu VisionOS, viền sáng mép trên, tôn trọn hình nền",
-            isDark = false,
-            panelOpacity = 30,
-            blurRadius = 24,
-            borderGlowPct = 94,
-            cornerDp = 14,
-            shapeMode = IconShapeMode.SQUIRCLE,
-            useBrandGradient = false,
-            overrideBgStart = "#F5FAFF",
-            overrideBgEnd = "#DCE8F6",
-            glyphStyle = GlyphStyle.WHITE_3D,
-            shadowDepthPct = 46,
-            topEdgeSpecular = true
-        ),
-        GlassPreset(
             id = "full_bleed_gloss",
             name = "Full-Bleed Gloss · Nguyên Bản",
             shortName = "Full-Bleed",
-            group = PresetGroup.CRYSTAL_CLEAR,
+            group = PresetGroup.COMPANION,
             description = "Giữ 100% màu logo gốc tràn viền, phủ men kính bóng & viền sáng mép trên",
             isDark = false,
             panelOpacity = 95,
@@ -134,7 +114,7 @@ object PresetCatalog {
             id = "dynamic_monet",
             name = "Dynamic Monet · Hình Nền",
             shortName = "Dynamic",
-            group = PresetGroup.CRYSTAL_CLEAR,
+            group = PresetGroup.COMPANION,
             description = "Tự trích xuất bảng màu từ hình nền điện thoại đang dùng",
             isDark = false,
             panelOpacity = 62,
