@@ -1,11 +1,9 @@
-# ColorOS 17 · Slate Glass Icon Pack & Studio (v3.4.0 · Single APK)
+# ColorOS 17 · Slate Glass Icon Pack & Studio (v3.5.0 · 100% Exact Device Sync)
 
-Phiên bản tinh gọn **1 file APK duy nhất** (đã loại bỏ hoàn toàn gói *Liquid Clear · Thủy Tinh*), tập trung trọn vẹn vào phong cách **Slate Glass · Bàn Phím** khớp 1:1 với Bàn phím Kính Xanh Than Khói ColorOS 17:
+Phiên bản **v3.5** khớp chính xác **100% (157/157 ứng dụng)** từ mã `ComponentInfo` thực tế trên máy của bạn và khắc phục dứt điểm lỗi icon Điện thoại / Danh bạ:
 
-- **135 biểu tượng độc bản (nén RGBA WebP)** + **265 ánh xạ `ComponentInfo`** — mỗi ứng dụng một thiết kế riêng, không còn trùng icon giữa Ảnh / Google Photos, Máy ảnh / GCam / 7 hãng Camera an ninh, 10 Ngân hàng & Ví VN, AI hay Nhà thông minh.
-- **Đúng chất kính bàn phím:** Nền xanh than khói mịn (`#2C374A → #1B2433`), viền phản quang mép trên (Top-Edge Specular), màu logo dịu `-22%` dễ nhìn trong thư mục dày, kèm màng khói dịu `iconupon.webp` cho app lạ.
-- **Giữ trọn hệ sinh thái tiện ích trong 1 APK:** Icon Studio 4 Tab, Widget Kính 1×1 không tem, Thư mục Kính 2×2, **Thanh Kính Slate 2×1**, nút quét mã Activity và **Cập nhật tự động không cần xóa APK cũ**.
-- **Cài đè giữ nguyên dữ liệu:** Giữ nguyên `applicationId = com.example.coloros17icon.obsidian` và khóa ký `app/coloros17-icon-signing.jks` nên cài đè trực tiếp lên bản v3.2 / v3.3.
-
-## Lưu ý khi cập nhật vào repo GitHub cũ
-Xóa 2 thư mục flavor cũ (`app/src/liquidclear` và `app/src/obsidian`) trước khi giải nén đè gói **v3.4**, sau đó push lên `main` để GitHub Actions xuất duy nhất 1 file **`ColorOS17-SlateGlass-KhopBanPhim-v3.4.x.apk`**.
+- **Khắc phục triệt để lỗi icon Điện thoại & Danh bạ:**
+  - Tách chính xác `com.android.contacts/com.android.contacts.PeopleActivityAlias` sang biểu tượng **Danh bạ** (`ic_app_contacts`), không còn bị nhầm sang biểu tượng Điện thoại.
+  - Phủ đủ 20 nhánh Activity của **Điện thoại** (`DialtactsActivityAlias`, `DialtactsActivity`, `oplus.dialer`, `android.dialer`, `google.dialer`) cùng bản vá trong `InstalledAppsRepository.kt` để không ghi đè các app chung gói `com.android.contacts`.
+- **158 biểu tượng độc bản nén WebP (0 trùng lặp):** Bao phủ 100% mọi ứng dụng trong tất cả các thư mục trên máy bạn (*VNeTraffic, eTax Mobile, iHanoi, SmartThings, MyTV, Excel, Breeno, Timestamp Camera, Photoshop, Photoshop Express, Adobe Express, The Coach, Truecaller, OSee, Money Lover, Smartcheck, 1688, SPX Express, AppGallery, Arc Search, Zoom, Booking, Imou Life, Im Cam, Bebird, G-DRAGON, EarFun, LotusLamp X, 6 ứng dụng Bệnh viện/Y tế, Muse, Drivvo, KLINGAI, Flow, Meta AI, Dola, Vinamilk, Breeno Memory, AEON Vietnam, VNPAY, My VNPT, EPoint, Authenticator, Viettel Tammi, Pinterest, Grab Driver, Huawei Sức khỏe, Alibaba, Aliexpress, Bookas, YT Studio, Google One, TCB OneU, Sổ tay, KIDS CLUB, Soluna, Tasker, APKMirror, Clone Phone, 9 tựa game...*).
+- **Cài đè giữ nguyên dữ liệu:** Cùng `applicationId = com.example.coloros17icon.obsidian` và khóa ký `app/coloros17-icon-signing.jks`.
