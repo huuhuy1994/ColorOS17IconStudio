@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ColorOS 17 Icon Studio</string>
+    <string name="widget_icon_label">ColorOS 17 · Icon Kính 1×1 (Không tem)</string>
+    <string name="widget_folder_label">ColorOS 17 · Thư mục Kính 2×2</string>
+    <string name="widget_slate_2x1_label">ColorOS 17 · Thanh Kính Slate 2×1</string>
+    <string name="notif_listener_label">ColorOS 17 · Chấm thông báo Kính</string>
+</resources>

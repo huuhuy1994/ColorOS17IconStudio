@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Crisp top-edge specular glow border -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#78FFFFFF"
+                android:centerColor="#28FFFFFF"
+                android:endColor="#18FFFFFF" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <!-- Smoked Slate Glass body (#2C374A -> #1B2433 at ~86% frosted translucency) -->
+    <item android:top="1.2dp" android:left="1dp" android:right="1dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#E02C374A"
+                android:endColor="#DB1B2433" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+</layer-list>
