@@ -29,8 +29,10 @@ class ColorOS17IconStudioTest {
     }
 
     @Test
-    fun curatedV32CatalogMatchesKeyboardAndPlanA() {
-        assertEquals(5, PresetCatalog.presets.size)
+    fun curatedV34CatalogFocusesOnSlateGlassWithoutLiquidClear() {
+        assertEquals(4, PresetCatalog.presets.size)
+        assertFalse(PresetCatalog.presets.any { it.id == "liquid_clear_v3" })
+
         val slate = PresetCatalog.findById("slate_glass_kb")
         assertEquals("slate_glass_kb", slate.id)
         assertTrue(slate.isSmokedSlate)
@@ -38,10 +40,6 @@ class ColorOS17IconStudioTest {
         assertEquals(GlyphStyle.MUTED_BRAND, slate.glyphStyle)
         assertEquals("#2C374A", slate.overrideBgStart)
         assertEquals("#1B2433", slate.overrideBgEnd)
-
-        val clear = PresetCatalog.findById("liquid_clear_v3")
-        assertEquals("liquid_clear_v3", clear.id)
-        assertTrue(clear.topEdgeSpecular)
         assertTrue(PresetCatalog.presets.any { it.group == PresetGroup.KEYBOARD_SYNC })
     }
 
@@ -81,7 +79,7 @@ class ColorOS17IconStudioTest {
 
     @Test
     fun updaterAndAppFilterHelpersWork() {
-        assertEquals(30205, InAppUpdateManager.parseVersionCodeFromTag("v3.2.5"))
+        assertEquals(30405, InAppUpdateManager.parseVersionCodeFromTag("v3.4.5"))
         assertEquals("huydev/ColorOS17IconStudio", InAppUpdateManager.normalizeRepoSlug("https://github.com/huydev/ColorOS17IconStudio/"))
         val xml = AppFilterXmlBuilder.buildAppFilterXml(
             listOf(AppFilterXmlBuilder.Entry("com.zing.zalo", "com.zing.zalo.ui.ZaloActivity", "com_zing_zalo"))
