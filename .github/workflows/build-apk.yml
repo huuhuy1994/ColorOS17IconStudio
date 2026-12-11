@@ -1,0 +1,58 @@
+name: Build 2 ColorOS 17 Keyboard-Sync Icon Packs (v3.3)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Run Unit Tests
+        run: gradle testObsidianDebugUnitTest --stacktrace
+
+      - name: Build Both Signed APKs (Slate Glass Primary + Liquid Clear Pure Pack)
+        run: >
+          gradle
+          assembleObsidianRelease
+          assembleLiquidclearRelease
+          --stacktrace
+
+      - name: Collect Signed APKs
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/obsidian/release/app-obsidian-release.apk       "dist/1-ColorOS17-SlateGlass-KhopBanPhim-v3.3.${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/liquidclear/release/app-liquidclear-release.apk "dist/2-ColorOS17-LiquidClear-ThuyTinh-v3.3.${GITHUB_RUN_NUMBER}.apk"
+
+      - name: Upload 2 Ready-to-Install APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ColorOS17-KeyboardSync-2Packs-v3.3.${{ github.run_number }}
+          path: dist/*.apk
+
+      - name: Create GitHub Release (Auto-Update Endpoint)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          generate_release_notes: true
