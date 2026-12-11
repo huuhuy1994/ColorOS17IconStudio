@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!-- Primary APK exposes the single Icon Studio launcher icon -->
+        <activity
+            android:name="com.example.coloros17icon.ui.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.example.coloros17icon.ui.GlassWidgetConfigActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name="com.example.coloros17icon.core.apply.GlassIconWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_icon_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.example.coloros17icon.ACTION_REFRESH_WIDGETS" />
+                <action android:name="android.intent.action.TIME_TICK" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_glass_icon_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.example.coloros17icon.core.apply.GlassFolderWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_folder_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.example.coloros17icon.ACTION_REFRESH_WIDGETS" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_glass_folder_info" />
+        </receiver>
+
+        <!-- Proposal #5: 2x1 Smoked Slate Glass Quick Widget matching keyboard aesthetic -->
+        <receiver
+            android:name="com.example.coloros17icon.core.apply.GlassSlateWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_slate_2x1_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.example.coloros17icon.ACTION_REFRESH_WIDGETS" />
+                <action android:name="android.intent.action.TIME_TICK" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_glass_slate_2x1_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.example.coloros17icon.core.apps.NewAppInstallReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_ADDED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name="com.example.coloros17icon.core.apply.GlassNotificationListener"
+            android:exported="true"
+            android:label="@string/notif_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>
