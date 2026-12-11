@@ -71,7 +71,7 @@ object InstalledAppsRepository {
             val isGame = cat == ApplicationInfo.CATEGORY_GAME ||
                 ((appInfo?.flags ?: 0) and ApplicationInfo.FLAG_IS_GAME) != 0
             val lower = pkg.lowercase()
-            results[pkg] = InstalledAppItem(
+            results["$pkg/$act"] = InstalledAppItem(
                 packageName = pkg,
                 activityName = act,
                 label = label,
