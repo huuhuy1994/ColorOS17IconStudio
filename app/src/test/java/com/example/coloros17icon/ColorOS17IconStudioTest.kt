@@ -79,7 +79,7 @@ class ColorOS17IconStudioTest {
 
     @Test
     fun updaterAndAppFilterHelpersWork() {
-        assertEquals(30405, InAppUpdateManager.parseVersionCodeFromTag("v3.4.5"))
+        assertEquals(30505, InAppUpdateManager.parseVersionCodeFromTag("v3.5.5"))
         assertEquals("huydev/ColorOS17IconStudio", InAppUpdateManager.normalizeRepoSlug("https://github.com/huydev/ColorOS17IconStudio/"))
         val xml = AppFilterXmlBuilder.buildAppFilterXml(
             listOf(AppFilterXmlBuilder.Entry("com.zing.zalo", "com.zing.zalo.ui.ZaloActivity", "com_zing_zalo"))
