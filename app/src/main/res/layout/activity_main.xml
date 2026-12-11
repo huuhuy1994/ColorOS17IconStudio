@@ -334,7 +334,7 @@
                         android:id="@+id/tv_studio_preset_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Bộ Preset Tinh Gọn (Khớp Bàn Phím Slate · Liquid Clear)"
+                        android:text="Bộ Preset Tinh Gọn (Slate Glass · Khớp Bàn Phím)"
                         android:textSize="13.5sp"
                         android:textStyle="bold" />
 
@@ -1028,7 +1028,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="1. Áp dụng 1 chạm chuẩn ColorOS: Chụm 2 ngón ngoài Màn hình chính → Biểu tượng → Kéo sang phải chọn 'Slate Glass · Bàn Phím' hoặc 'Liquid Clear · Thủy Tinh' → bấm Áp dụng.\n2. Gói Liquid Clear là Pure Icon Pack (không tạo thêm icon thừa trong ngăn kéo ứng dụng), chỉ giữ duy nhất 1 app Studio từ gói Slate Glass.\n3. Dùng thêm Widget Thanh Kính Slate 2×1 ở Tab Hồ sơ để đồng bộ cả thanh điều khiển nhanh với tông bàn phím."
+                        android:text="1. Áp dụng 1 chạm chuẩn ColorOS: Chụm 2 ngón ngoài Màn hình chính → Biểu tượng → Kéo sang phải chọn 'Slate Glass · Bàn Phím' → bấm Áp dụng.\n2. Gói duy nhất gồm 135 biểu tượng độc bản (không trùng nhau), giữ nguyên chấm đỏ thông báo và mượt 120Hz gốc của ColorOS.\n3. Dùng thêm Widget Thanh Kính Slate 2×1 ở Tab Hồ sơ để đồng bộ cả thanh điều khiển nhanh với tông bàn phím."
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
