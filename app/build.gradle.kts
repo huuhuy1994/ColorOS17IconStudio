@@ -4,8 +4,8 @@ plugins {
 }
 
 val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
-val computedVersionCode = 34000 + ciRunNumber
-val computedVersionName = if (ciRunNumber > 0) "3.4.$ciRunNumber" else "3.4.0"
+val computedVersionCode = 35000 + ciRunNumber
+val computedVersionName = if (ciRunNumber > 0) "3.5.$ciRunNumber" else "3.5.0"
 
 android {
     namespace = "com.example.coloros17icon"
