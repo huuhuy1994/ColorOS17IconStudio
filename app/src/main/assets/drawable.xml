@@ -159,4 +159,5 @@
     <item drawable="ic_app_clock" />
     <item drawable="ic_app_gallery" />
     <item drawable="ic_app_google_photos" />
+    <item drawable="ic_app_slate_studio" />
 </resources>

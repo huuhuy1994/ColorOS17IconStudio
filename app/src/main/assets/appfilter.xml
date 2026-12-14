@@ -189,4 +189,5 @@
     <item component="ComponentInfo{com.coloros.alarmclock/com.oplus.alarmclock.AlarmClock}" drawable="ic_app_clock" />
     <item component="ComponentInfo{com.coloros.gallery3d/com.coloros.gallery3d.app.MainActivity}" drawable="ic_app_gallery" />
     <item component="ComponentInfo{com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity}" drawable="ic_app_google_photos" />
+    <item component="ComponentInfo{com.example.coloros17icon.obsidian/com.example.coloros17icon.ui.MainActivity}" drawable="ic_app_slate_studio" />
 </resources>
