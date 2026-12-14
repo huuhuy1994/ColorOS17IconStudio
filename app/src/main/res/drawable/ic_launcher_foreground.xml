@@ -1,57 +1,113 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Outer Prismatic Bevel Ring -->
+    <!-- Subtle Soft Drop Shadows under 2x2 Floating Micro-Squircle Tiles -->
     <path
-        android:pathData="M24,36 C24,26.5 26.5,24 36,24 L72,24 C81.5,24 84,26.5 84,36 L84,72 C84,81.5 81.5,84 72,84 L36,84 C26.5,84 24,81.5 24,72 Z"
-        android:fillColor="#1AFFFFFF"
-        android:strokeColor="#CC8FE8FF"
-        android:strokeWidth="1.6" />
+        android:pathData="M29,36 C29,31.5 31.5,29 36,29 L45,29 C49.5,29 52,31.5 52,36 L52,45 C52,49.5 49.5,52 45,52 L36,52 C31.5,52 29,49.5 29,45 Z"
+        android:fillColor="#40060B16" />
+    <path
+        android:pathData="M56,36 C56,31.5 58.5,29 63,29 L72,29 C76.5,29 79,31.5 79,36 L79,45 C79,49.5 76.5,52 72,52 L63,52 C58.5,52 56,49.5 56,45 Z"
+        android:fillColor="#45081428" />
+    <path
+        android:pathData="M29,63 C29,58.5 31.5,56 36,56 L45,56 C49.5,56 52,58.5 52,63 L52,72 C52,76.5 49.5,79 45,79 L36,79 C31.5,79 29,76.5 29,72 Z"
+        android:fillColor="#40060B16" />
+    <path
+        android:pathData="M56,63 C56,58.5 58.5,56 63,56 L72,56 C76.5,56 79,58.5 79,63 L79,72 C79,76.5 76.5,79 72,79 L63,79 C58.5,79 56,76.5 56,72 Z"
+        android:fillColor="#40060B16" />
 
-    <!-- Top-Left Frosted Tile -->
+    <!-- Top-Left Cool Silver Frosted Glass Tile -->
     <path
-        android:pathData="M31,37 C31,32.5 32.5,31 37,31 L47,31 C51.5,31 53,32.5 53,37 L53,47 C53,51.5 51.5,53 47,53 L37,53 C32.5,53 31,51.5 31,47 Z"
-        android:fillColor="#55E4F0FF"
-        android:strokeColor="#B5FFFFFF"
-        android:strokeWidth="1.0" />
+        android:pathData="M29,34.5 C29,30 31.5,27.5 36,27.5 L45,27.5 C49.5,27.5 52,30 52,34.5 L52,43.5 C52,48 49.5,50.5 45,50.5 L36,50.5 C31.5,50.5 29,48 29,43.5 Z"
+        android:strokeColor="#C8F0F6FF"
+        android:strokeWidth="1.0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="40.5"
+                android:startY="27.5"
+                android:endX="40.5"
+                android:endY="50.5"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#D6A5B3C7" />
+                <item android:offset="1.0" android:color="#CC6F7E94" />
+            </gradient>
+        </aapt:attr>
+    </path>
 
-    <!-- Top-Right Frosted Tile -->
+    <!-- Top-Right Signature Muted Sky-Cobalt Glass Accent Tile -->
     <path
-        android:pathData="M55,37 C55,32.5 56.5,31 61,31 L71,31 C75.5,31 77,32.5 77,37 L77,47 C77,51.5 75.5,53 71,53 L61,53 C56.5,53 55,51.5 55,47 Z"
-        android:fillColor="#4DE4F0FF"
-        android:strokeColor="#B5FFFFFF"
-        android:strokeWidth="1.0" />
+        android:pathData="M56,34.5 C56,30 58.5,27.5 63,27.5 L72,27.5 C76.5,27.5 79,30 79,34.5 L79,43.5 C79,48 76.5,50.5 72,50.5 L63,50.5 C58.5,50.5 56,48 56,43.5 Z"
+        android:strokeColor="#D8DCEEFF"
+        android:strokeWidth="1.05">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="67.5"
+                android:startY="27.5"
+                android:endX="67.5"
+                android:endY="50.5"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#E081B0E4" />
+                <item android:offset="1.0" android:color="#D6496FA0" />
+            </gradient>
+        </aapt:attr>
+    </path>
 
-    <!-- Bottom-Left Frosted Tile -->
+    <!-- Bottom-Left Frosted Silver Slate Tile -->
     <path
-        android:pathData="M31,61 C31,56.5 32.5,55 37,55 L47,55 C51.5,55 53,56.5 53,61 L53,71 C53,75.5 51.5,77 47,77 L37,77 C32.5,77 31,75.5 31,71 Z"
-        android:fillColor="#4DE4F0FF"
-        android:strokeColor="#B5FFFFFF"
-        android:strokeWidth="1.0" />
+        android:pathData="M29,61.5 C29,57 31.5,54.5 36,54.5 L45,54.5 C49.5,54.5 52,57 52,61.5 L52,70.5 C52,75 49.5,77.5 45,77.5 L36,77.5 C31.5,77.5 29,75 29,70.5 Z"
+        android:strokeColor="#B8E8F2FF"
+        android:strokeWidth="1.0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="40.5"
+                android:startY="54.5"
+                android:endX="40.5"
+                android:endY="77.5"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#D295A4BA" />
+                <item android:offset="1.0" android:color="#C8637288" />
+            </gradient>
+        </aapt:attr>
+    </path>
 
-    <!-- Bottom-Right Frosted Tile -->
+    <!-- Bottom-Right Deep Silver Slate Tile -->
     <path
-        android:pathData="M55,61 C55,56.5 56.5,55 61,55 L71,55 C75.5,55 77,56.5 77,61 L77,71 C77,75.5 75.5,77 71,77 L61,77 C56.5,77 55,75.5 55,71 Z"
-        android:fillColor="#55E4F0FF"
-        android:strokeColor="#B5FFFFFF"
-        android:strokeWidth="1.0" />
+        android:pathData="M56,61.5 C56,57 58.5,54.5 63,54.5 L72,54.5 C76.5,54.5 79,57 79,61.5 L79,70.5 C79,75 76.5,77.5 72,77.5 L63,77.5 C58.5,77.5 56,75 56,70.5 Z"
+        android:strokeColor="#B0E2EEFF"
+        android:strokeWidth="1.0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="67.5"
+                android:startY="54.5"
+                android:endX="67.5"
+                android:endY="77.5"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#CC8A99B0" />
+                <item android:offset="1.0" android:color="#C458677D" />
+            </gradient>
+        </aapt:attr>
+    </path>
 
-    <!-- Center Floating Liquid Crystal Squircle -->
-    <path
-        android:pathData="M41,47 C41,42.5 42.5,41 47,41 L61,41 C65.5,41 67,42.5 67,47 L67,61 C67,65.5 65.5,67 61,67 L47,67 C42.5,67 41,65.5 41,61 Z"
-        android:fillColor="#72DDF2FF"
-        android:strokeColor="#F2FFFFFF"
-        android:strokeWidth="1.35" />
+    <!-- Luminous Center Aura -->
+    <path android:pathData="M54,52.5m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="52.5"
+                android:gradientRadius="10"
+                android:type="radial">
+                <item android:offset="0.0" android:color="#B5E0F2FF" />
+                <item android:offset="1.0" android:color="#00E0F2FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
 
-    <!-- Sculpted Silver-Mercury 4-Point Crystal Prism Star -->
+    <!-- Crisp 4-Point Crystal Spark at Center Intersection -->
     <path
-        android:pathData="M54,43 L57.4,50.6 L65,54 L57.4,57.4 L54,65 L50.6,57.4 L43,54 L50.6,50.6 Z"
+        android:pathData="M54,44.5 Q54.5,51.6 62,52.5 Q54.5,53.4 54,60.5 Q53.5,53.4 46,52.5 Q53.5,51.6 54,44.5 Z"
         android:fillColor="#FFFFFF" />
-    <path
-        android:pathData="M54,54 L65,54 L57.4,57.4 L54,65 Z"
-        android:fillColor="#B8D4F4" />
 </vector>

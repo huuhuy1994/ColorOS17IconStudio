@@ -158,5 +158,6 @@
         <item>ic_app_clock</item>
         <item>ic_app_gallery</item>
         <item>ic_app_google_photos</item>
+            <item>ic_app_slate_studio</item>
     </string-array>
 </resources>
