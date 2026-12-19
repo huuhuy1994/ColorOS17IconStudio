@@ -632,7 +632,7 @@ class MainActivity : AppCompatActivity() {
                 val dummy = norm ?: NormalizedIconResult(
                     Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888),
                     IconRenderStrategy.FLOATING_GLYPH,
-                    Color.parseColor("#2F80ED"),
+                    Color.parseColor("#1ED396"),
                     false,
                     "Chữ / Emoji tùy biến"
                 )
@@ -781,8 +781,8 @@ class MainActivity : AppCompatActivity() {
         container.removeAllViews()
         val dark = prefs.isUiDarkEffective()
         val d = resources.displayMetrics.density
-        val primaryText = if (dark) Color.parseColor("#F1F6FF") else Color.parseColor("#142136")
-        val secondaryText = if (dark) Color.parseColor("#9CB0D1") else Color.parseColor("#4F627D")
+        val primaryText = if (dark) Color.parseColor("#F8FAFC") else Color.parseColor("#142136")
+        val secondaryText = if (dark) Color.parseColor("#9DB0C4") else Color.parseColor("#4F627D")
 
         prefs.getProfiles().forEach { prof ->
             val row = LinearLayout(this).apply {
@@ -1087,10 +1087,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<LinearLayout>(R.id.main_root).setBackgroundColor(
-            if (dark) Color.parseColor("#0B101C") else Color.parseColor("#E6EEF9")
+            if (dark) Color.parseColor("#0A1219") else Color.parseColor("#E6EEF9")
         )
         findViewById<LinearLayout>(R.id.top_header_bar).setBackgroundColor(
-            if (dark) Color.parseColor("#101726") else Color.parseColor("#EEF4FC")
+            if (dark) Color.parseColor("#0E1B22") else Color.parseColor("#EEF4FC")
         )
         findViewById<LinearLayout>(R.id.bottom_dock_bar).setBackgroundResource(
             if (dark) R.drawable.glass_dock_dark else R.drawable.glass_dock_light
@@ -1104,8 +1104,8 @@ class MainActivity : AppCompatActivity() {
             R.id.card_smart_sync, R.id.card_export_pack, R.id.card_updater, R.id.card_coloros_guide
         ).forEach { findViewById<View>(it).setBackgroundResource(cardBg) }
 
-        val primaryText = if (dark) Color.parseColor("#F3F7FF") else Color.parseColor("#132033")
-        val secondaryText = if (dark) Color.parseColor("#9CB0D2") else Color.parseColor("#4F627D")
+        val primaryText = if (dark) Color.parseColor("#F8FAFC") else Color.parseColor("#132033")
+        val secondaryText = if (dark) Color.parseColor("#9DB0C4") else Color.parseColor("#4F627D")
         val pillBg = if (dark) R.drawable.glass_pill_dark else R.drawable.glass_pill_light
 
         listOf(
@@ -1171,7 +1171,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshStudioModeButtons() {
         val dark = prefs.isUiDarkEffective()
-        val primaryText = if (dark) Color.parseColor("#F3F7FF") else Color.parseColor("#132033")
+        val primaryText = if (dark) Color.parseColor("#F8FAFC") else Color.parseColor("#132033")
         val pillBg = if (dark) R.drawable.glass_pill_dark else R.drawable.glass_pill_light
         val isSingle = previewCanvas.previewMode == IconPreviewCanvasView.PreviewMode.SINGLE_MACRO
 
@@ -1187,7 +1187,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshResolutionButtons() {
         val dark = prefs.isUiDarkEffective()
-        val primaryText = if (dark) Color.parseColor("#F3F7FF") else Color.parseColor("#132033")
+        val primaryText = if (dark) Color.parseColor("#F8FAFC") else Color.parseColor("#132033")
         val pillBg = if (dark) R.drawable.glass_pill_dark else R.drawable.glass_pill_light
         val is1024 = prefs.exportResolutionPx >= 1024
 
@@ -1204,7 +1204,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshChipHighlights() {
         val dark = prefs.isUiDarkEffective()
         val pillBg = if (dark) R.drawable.glass_pill_dark else R.drawable.glass_pill_light
-        val primaryText = if (dark) Color.parseColor("#F3F7FF") else Color.parseColor("#132033")
+        val primaryText = if (dark) Color.parseColor("#F8FAFC") else Color.parseColor("#132033")
         val d = resources.displayMetrics.density
 
         AppFilterGroup.entries.forEachIndexed { idx, group ->
@@ -1238,8 +1238,8 @@ class MainActivity : AppCompatActivity() {
         GlobalCategoryPalette.unifiedAccentSwatches.forEachIndexed { idx, swatch ->
             val chip = accentChipViews.getOrNull(idx) ?: return@forEachIndexed
             val selected = prefs.useCustomAccent && prefs.customAccentHex.equals(swatch.startHex, ignoreCase = true)
-            val c1 = GlassMath.parseHexColorOrNull(swatch.startHex) ?: Color.parseColor("#2F80ED")
-            val c2 = GlassMath.parseHexColorOrNull(swatch.endHex) ?: Color.parseColor("#1D5FC4")
+            val c1 = GlassMath.parseHexColorOrNull(swatch.startHex) ?: Color.parseColor("#1ED396")
+            val c2 = GlassMath.parseHexColorOrNull(swatch.endHex) ?: Color.parseColor("#0E9F6E")
             chip.text = if (selected) "✓ ${swatch.name}" else swatch.name
             chip.setTextColor(if (GlassMath.isLightColor(c1)) Color.parseColor("#111928") else Color.WHITE)
             chip.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(c1, c2)).apply {
@@ -1252,7 +1252,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateDockTabStyles() {
         val dark = prefs.isUiDarkEffective()
-        val inactiveText = if (dark) Color.parseColor("#A4B6D6") else Color.parseColor("#4D607D")
+        val inactiveText = if (dark) Color.parseColor("#9DB0C4") else Color.parseColor("#4D607D")
         val ids = listOf(R.id.tab_btn_apps, R.id.tab_btn_studio, R.id.tab_btn_profiles, R.id.tab_btn_sync)
         ids.forEachIndexed { idx, id ->
             val tv = findViewById<TextView>(id)
