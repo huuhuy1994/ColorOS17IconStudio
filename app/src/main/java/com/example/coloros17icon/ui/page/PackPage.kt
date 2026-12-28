@@ -27,7 +27,7 @@ import com.example.coloros17icon.ui.widget.Squish
 class PackPage(private val host: MainActivity, parent: ViewGroup) : Page {
 
     private val list = PageListBinding.inflate(LayoutInflater.from(host), parent, false).root
-    private val head = HeaderPackBinding.inflate(LayoutInflater.from(host), list, false)
+    private val head = HeaderPackBinding.inflate(LayoutInflater.from(host), parent, false)
     private val catalog = IconCatalog.get(host)
     private var category: String? = null
     private val adapter = AppGridAdapter(head.root, onClick = { open(it.key) })

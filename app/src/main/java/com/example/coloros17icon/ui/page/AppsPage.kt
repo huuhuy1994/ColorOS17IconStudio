@@ -22,7 +22,7 @@ import com.example.coloros17icon.ui.widget.Chips
 class AppsPage(private val host: MainActivity, parent: ViewGroup) : Page {
 
     private val list = PageListBinding.inflate(LayoutInflater.from(host), parent, false).root
-    private val head = HeaderAppsBinding.inflate(LayoutInflater.from(host), list, false)
+    private val head = HeaderAppsBinding.inflate(LayoutInflater.from(host), parent, false)
     private val catalog = IconCatalog.get(host)
     private var group = AppFilterGroup.ALL
     private var byKey: Map<String, InstalledAppItem> = emptyMap()
