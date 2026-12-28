@@ -11,6 +11,7 @@ import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import com.android.apksig.ApkSigner
+import com.example.coloros17icon.R
 import com.example.coloros17icon.core.apps.AppIconPipeline
 import com.example.coloros17icon.core.apps.InstalledAppItem
 import com.example.coloros17icon.core.apps.NewAppWatcher
@@ -72,7 +73,8 @@ object PersonalPackBuilder {
         val images = HashMap<String, ByteArray>()
         val entries = ArrayList<AppFilterXmlBuilder.Entry>()
         val calendars = ArrayList<Pair<String, String>>()
-        val targets = apps.filterNot { it.isCloned }
+        val self = InstalledAppItem(context.packageName, "com.example.coloros17icon.ui.MainActivity", context.getString(R.string.app_name))
+        val targets = apps.filterNot { it.isCloned } + self
         targets.forEachIndexed { i, app ->
             onProgress(i, targets.size)
             if (!free.hasNext()) return@forEachIndexed

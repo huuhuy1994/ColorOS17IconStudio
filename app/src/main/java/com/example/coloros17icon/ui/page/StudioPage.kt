@@ -12,7 +12,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.widget.addTextChangedListener
 import com.example.coloros17icon.R
-import com.example.coloros17icon.core.apply.GlassIconWidgetProvider
 import com.example.coloros17icon.core.apply.IconExportManager
 import com.example.coloros17icon.core.apply.ShortcutPinManager
 import com.example.coloros17icon.core.apps.AppIconPipeline
@@ -116,7 +115,7 @@ class StudioPage(private val host: MainActivity, parent: ViewGroup) : Page {
         }
         b.btnSave.setOnClickListener { save() }
         b.btnPin.setOnClickListener { pin() }
-        b.btnWidget.setOnClickListener { host.pinWidget(GlassIconWidgetProvider::class.java) }
+        b.btnWidget.setOnClickListener { app?.let(host::pinIconWidget) }
         listOf(b.btnCompare, b.btnBackdrop, b.btnImage, b.btnClearApp, b.btnSave, b.btnPin, b.btnWidget).forEach { Squish.attach(it, 0.97f) }
         syncControls()
     }

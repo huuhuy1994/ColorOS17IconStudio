@@ -130,6 +130,10 @@
         </receiver>
 
         <receiver
+            android:name=".core.apply.WidgetPlacedReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".core.pack.PackInstallReceiver"
             android:exported="false" />
 

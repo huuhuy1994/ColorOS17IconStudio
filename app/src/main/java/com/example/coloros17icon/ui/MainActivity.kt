@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.coloros17icon.IconStudioApp
+import com.example.coloros17icon.core.apply.GlassIconWidgetProvider
 import com.example.coloros17icon.core.apply.IconExportManager
 import com.example.coloros17icon.core.apply.WidgetUpdates
 import com.example.coloros17icon.core.apps.AppIconPipeline
@@ -335,6 +336,10 @@ class MainActivity : AppCompatActivity() {
             IconStudioApp.applyNightMode(prefs.appUiThemeMode)
             main.post { if (!isDestroyed && !isFinishing && resources.configuration.uiMode == night) recreate() }
         }
+    }
+
+    fun pinIconWidget(app: InstalledAppItem) {
+        if (!GlassIconWidgetProvider.pin(this, app)) toast("Nhấn giữ màn hình chính, chọn Widget rồi tìm “Icon Studio”")
     }
 
     fun pinWidget(provider: Class<*>) {

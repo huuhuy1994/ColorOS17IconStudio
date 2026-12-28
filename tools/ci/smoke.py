@@ -86,7 +86,14 @@ def crash(where):
 
 def main():
     sh(["logcat", "-c"]); sh(["logcat", "-c", "-b", "crash"])
-    say(sh(["install", "-r", APK], timeout=300))
+    old = f"{OUT}/old.apk"
+    if os.path.exists(old):
+        # Cài đè từ bản 3.5.1 đang dùng: dữ liệu phải còn và không văng.
+        say("cài bản cũ:", sh(["install", old], timeout=300).strip())
+        sh(f"am start -W -n {PKG}/com.example.coloros17icon.ui.MainActivity"); time.sleep(10); shot("00_old")
+        sh(f"am force-stop {PKG}"); sh(["logcat", "-c", "-b", "crash"]); os.remove(old)
+    r = sh(["install", "-r", APK], timeout=300); say("cài bản mới:", r.strip())
+    if "Success" not in r: problems.append("cài đè thất bại: " + r.strip())
     sh("settings put system font_scale 1.0"); sh("cmd uimode night no")
     say(sh(f"am start -W -n {PKG}/com.example.coloros17icon.ui.MainActivity")); time.sleep(9)
     crash("start"); shot("01_pack")
@@ -138,12 +145,16 @@ def main():
         sh(["pull", path.split("package:")[1].splitlines()[0], f"{OUT}/pack.apk"])
         say(sh("dumpsys package com.example.coloros17icon.pack")[:2500])
     sh("input keyevent 4"); time.sleep(1)
-    # Widget
-    tab(3); tap("Icon 1×1", wait=5); shot("23_pin_dialog")
-    if tap("Add to home screen", need=False, wait=5) or tap("Add automatically", need=False, wait=5):
-        shot("24_widget_config")
-        if tap("Clock", need=False, wait=4): sh("input keyevent 3"); time.sleep(3); shot("25_home_widget")
-    crash("widget")
+    # Widget: đồng hồ, thư mục, thanh 2x1
+    tab(3)
+    if tap("Icon 1×1", wait=4):
+        shot("23_pick_widget_app"); tap("Clock", wait=5); shot("24_pin_dialog"); tap("Add to home screen", need=False, wait=5)
+    tab(3); tap("Thanh 2×1", True, wait=5); tap("Add to home screen", need=False, wait=5)
+    tab(3); tap("Thêm thư mục", wait=5); tap("Add to home screen", need=False, wait=5)
+    sh("input keyevent 3"); time.sleep(4); shot("25_home_widgets"); crash("widget")
+    sh("input swipe 900 1200 100 1200 200"); time.sleep(3); shot("25b_home_widgets2")
+    say("widget:", sh("dumpsys appwidget | grep -A2 -i 'provider=.*coloros17' | head -20"))
+    if tap("Clock", need=False, wait=4): shot("25c_widget_open"); sh("input keyevent 3")
     # Màn chọn icon của launcher
     sh(f"am start -n {PKG}/com.example.coloros17icon.ui.IconPickerActivity"); time.sleep(4); shot("26_picker"); crash("picker")
     sh("input keyevent 4")

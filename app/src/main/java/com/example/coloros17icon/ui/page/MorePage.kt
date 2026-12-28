@@ -12,7 +12,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.example.coloros17icon.R
 import com.example.coloros17icon.core.apply.GlassFolderWidgetProvider
-import com.example.coloros17icon.core.apply.GlassIconWidgetProvider
 import com.example.coloros17icon.core.apply.GlassNotificationListener
 import com.example.coloros17icon.core.apply.GlassSlateWidgetProvider
 import com.example.coloros17icon.core.apply.WidgetUpdates
@@ -48,7 +47,7 @@ class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
             }
         }
         b.btnFolderWidget.setOnClickListener { host.pinWidget(GlassFolderWidgetProvider::class.java) }
-        b.btnIconWidget.setOnClickListener { host.pinWidget(GlassIconWidgetProvider::class.java) }
+        b.btnIconWidget.setOnClickListener { Sheets.pickApps(host, "Widget cho ứng dụng nào?", prefs, 1) { host.pinIconWidget(it.first()) } }
         b.btnBarWidget.setOnClickListener { host.pinWidget(GlassSlateWidgetProvider::class.java) }
         b.btnBarApp.setOnClickListener {
             Sheets.pickApps(host, "Nút nhanh trên thanh 2×1", prefs, 1) { picked ->
