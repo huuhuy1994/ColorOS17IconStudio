@@ -151,11 +151,11 @@ def main():
     # Widget: đồng hồ, thư mục, thanh 2x1
     tab(3)
     if tap("Icon 1×1", wait=4):
-        shot("23_pick_widget_app"); tap("Clock", wait=5); shot("24_pin_dialog"); (tap("Add to home screen", need=False, wait=5) or tap("ADD AUTOMATICALLY", need=False, wait=5))
+        shot("23_pick_widget_app"); tap("Clock", wait=5); shot("24_pin_dialog"); (tap("ADD AUTOMATICALLY", True, need=False, wait=5) or tap("Add to home screen", need=False, wait=5))
     sh(f"am start -n {PKG}/com.example.coloros17icon.ui.MainActivity"); time.sleep(3)
-    tab(3); tap("Thanh 2×1", True, wait=5); (tap("Add to home screen", need=False, wait=5) or tap("ADD AUTOMATICALLY", need=False, wait=5))
+    tab(3); tap("Thanh 2×1", True, wait=5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5) or tap("Add to home screen", need=False, wait=5))
     sh(f"am start -n {PKG}/com.example.coloros17icon.ui.MainActivity"); time.sleep(3)
-    tab(3); tap("Thêm thư mục", wait=5); (tap("Add to home screen", need=False, wait=5) or tap("ADD AUTOMATICALLY", need=False, wait=5))
+    tab(3); tap("Thêm thư mục", wait=5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5) or tap("Add to home screen", need=False, wait=5))
     sh("input keyevent 3"); time.sleep(4); shot("25_home_widgets"); crash("widget")
     sh("input swipe 900 1200 100 1200 200"); time.sleep(3); shot("25b_home_widgets2")
     say("widget:", sh("dumpsys appwidget | grep -A2 -i 'provider=.*coloros17' | head -20"))
