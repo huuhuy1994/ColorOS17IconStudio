@@ -2,6 +2,7 @@ package com.example.coloros17icon.ui
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -35,6 +36,13 @@ object Sheets {
         behavior.skipCollapsed = true
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
         padBottom(view)
+        fixOldNavigationBar()
+    }
+
+    /** Android 8.0 không đổi được nút điều hướng sang màu tối nên cần nền sẫm phía sau. */
+    @Suppress("DEPRECATION")
+    private fun BottomSheetDialog.fixOldNavigationBar() {
+        if (Build.VERSION.SDK_INT < 27) window?.navigationBarColor = 0x66000000
     }
 
     private fun padBottom(view: View) {
@@ -150,6 +158,7 @@ object Sheets {
         sheet.setContentView(b.root)
         b.root.layoutParams = b.root.layoutParams.apply { height = (context.resources.displayMetrics.heightPixels * 0.86f).toInt() }
         padBottom(b.root)
+        sheet.fixOldNavigationBar()
         sheet.behavior.skipCollapsed = true
         sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
         sheet.setOnDismissListener { adapter.release() }

@@ -116,7 +116,7 @@ def main():
         tap(p, wait=3); shot(f)
     tap("So sánh", wait=4); shot("10_compare"); tap("Xem một icon", need=False)
     tap("Fluid Glass", wait=3)
-    scroll(1100); shot("11_sliders"); scroll(1400); shot("12_per_app"); crash("studio scroll")
+    scroll(1100); shot("11_sliders"); scroll(1400); shot("12_per_app"); crash("studio scroll"); scroll(1500); scroll(1500)
     tap("Logo thật", True, need=False, wait=2); tap("Tách nét", True, need=False, wait=2); shot("13_override")
     tap("Bỏ tùy chỉnh", need=False)
     scroll(1500); scroll(1500); shot("13b_bottom")
@@ -152,7 +152,9 @@ def main():
     tab(3)
     if tap("Icon 1×1", wait=4):
         shot("23_pick_widget_app"); tap("Clock", wait=5); shot("24_pin_dialog"); (tap("Add to home screen", need=False, wait=5) or tap("ADD AUTOMATICALLY", need=False, wait=5))
+    sh(f"am start -n {PKG}/com.example.coloros17icon.ui.MainActivity"); time.sleep(3)
     tab(3); tap("Thanh 2×1", True, wait=5); (tap("Add to home screen", need=False, wait=5) or tap("ADD AUTOMATICALLY", need=False, wait=5))
+    sh(f"am start -n {PKG}/com.example.coloros17icon.ui.MainActivity"); time.sleep(3)
     tab(3); tap("Thêm thư mục", wait=5); (tap("Add to home screen", need=False, wait=5) or tap("ADD AUTOMATICALLY", need=False, wait=5))
     sh("input keyevent 3"); time.sleep(4); shot("25_home_widgets"); crash("widget")
     sh("input swipe 900 1200 100 1200 200"); time.sleep(3); shot("25b_home_widgets2")
