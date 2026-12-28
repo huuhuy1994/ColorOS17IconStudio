@@ -124,12 +124,16 @@ class StudioPage(private val host: MainActivity, parent: ViewGroup) : Page {
     private fun buildPresets() {
         val d = host.resources.displayMetrics.density
         PresetCatalog.presets.forEachIndexed { i, p ->
-            val icon = ImageView(host).apply { layoutParams = LinearLayout.LayoutParams((72 * d).toInt(), (72 * d).toInt()) }
+            val icon = ImageView(host).apply {
+                layoutParams = LinearLayout.LayoutParams((82 * d).toInt(), (78 * d).toInt())
+                setBackgroundResource(R.drawable.bg_wall)
+                setPadding((8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt(), (8 * d).toInt())
+            }
             val cell = LinearLayout(host).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setBackgroundResource(R.drawable.bg_preset)
-                layoutParams = LinearLayout.LayoutParams((100 * d).toInt(), (118 * d).toInt()).apply { if (i > 0) marginStart = (10 * d).toInt() }
+                layoutParams = LinearLayout.LayoutParams((100 * d).toInt(), (124 * d).toInt()).apply { if (i > 0) marginStart = (10 * d).toInt() }
                 contentDescription = p.name
                 isClickable = true
                 isFocusable = true

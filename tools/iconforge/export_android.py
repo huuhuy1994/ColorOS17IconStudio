@@ -70,7 +70,7 @@ EXTRA_PACKAGES = {
     "lightning_ai": ["com.oplus.aiunit", "com.microsoft.copilot"],
     "clock": ["com.oplus.alarmclock", "com.google.android.deskclock", "com.android.deskclock", "com.oneplus.deskclock"],
     "calculator": ["com.oneplus.calculator", "com.google.android.calculator", "com.android.calculator2"],
-    "camera": ["com.oppo.camera", "com.android.camera"], "gallery": ["com.oneplus.gallery", "com.oppo.gallery3d"],
+    "camera": ["com.oppo.camera", "com.android.camera", "com.android.camera2"], "gallery": ["com.oneplus.gallery", "com.oppo.gallery3d"],
     "weather": ["net.oneplus.weather", "com.coloros.weather.service"], "files": ["com.oneplus.filemanager"],
     "messages": ["com.google.android.apps.messaging", "com.oneplus.mms"],
     "recorder": ["com.oneplus.soundrecorder"], "browser": ["com.android.browser", "com.coloros.browser"],

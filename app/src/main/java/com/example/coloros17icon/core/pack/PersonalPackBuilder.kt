@@ -54,8 +54,10 @@ object PersonalPackBuilder {
         context.assets.open(TEMPLATE).use { i -> template.outputStream().use { o -> i.copyTo(o) } }
         val unsigned = File(dir, "unsigned.apk")
         val signed = File(dir, "ColorOS17-goi-ca-nhan.apk")
+        val began = android.os.SystemClock.elapsedRealtime()
         val count = ZipFile(template).use { zip -> repack(context, zip, unsigned, apps, prefs, onProgress) }
         sign(unsigned, signed)
+        android.util.Log.i("IconStudio", "Gói cá nhân: $count icon, ${signed.length() / 1024} KB, ${android.os.SystemClock.elapsedRealtime() - began} ms")
         template.delete()
         unsigned.delete()
         return Result(signed, count)

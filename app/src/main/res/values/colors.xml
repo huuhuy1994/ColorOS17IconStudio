@@ -23,4 +23,5 @@
     <color name="danger">#C62F3B</color>
     <color name="track">#1F2A4468</color>
     <color name="sheet">#F5F8FD</color>
+    <color name="pane_shadow">#40203A66</color>
 </resources>

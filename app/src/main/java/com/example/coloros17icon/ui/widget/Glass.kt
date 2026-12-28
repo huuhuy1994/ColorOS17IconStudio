@@ -9,6 +9,9 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.RenderEffect
@@ -58,12 +61,25 @@ class AuroraFrame @JvmOverloads constructor(context: Context, attrs: AttributeSe
 class GlassScaffold @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
 
     internal val panes = ArrayList<GlassPane>()
+
+    /** Chiều cao thanh trạng thái: vùng này được làm mờ dần để nội dung cuộn qua không đè lên giờ và biểu tượng. */
+    var topInset = 0
+        set(v) { if (field != v) { field = v; invalidate() } }
+    private val topScrim = Paint()
     private val blur: Any? = if (Build.VERSION.SDK_INT >= 31) BlurLayer(this) else null
 
     override fun dispatchDraw(canvas: Canvas) {
         val layer = blur
         if (Build.VERSION.SDK_INT >= 31 && layer is BlurLayer && canvas.isHardwareAccelerated && childCount > 0) layer.draw(canvas)
-        else super.dispatchDraw(canvas)
+        else {
+            super.dispatchDraw(canvas)
+            if (topInset > 0) {
+                val h = topInset * 1.35f
+                val c = ContextCompat.getColor(context, R.color.bg_base)
+                topScrim.shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(c, (c and 0xFFFFFF) or (0xD9 shl 24), c and 0xFFFFFF), floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+                canvas.drawRect(0f, 0f, width.toFloat(), h, topScrim)
+            }
+        }
     }
 
     internal fun drawOne(canvas: Canvas, index: Int) {
@@ -77,12 +93,21 @@ class GlassScaffold @JvmOverloads constructor(context: Context, attrs: Attribute
         private val nodes = HashMap<GlassPane, RenderNode>()
         private val at = IntArray(2)
         private val origin = IntArray(2)
+        private val d = host.resources.displayMetrics.density
+        private val top = RenderNode("glass-top").apply { setRenderEffect(RenderEffect.createBlurEffect(14f * d, 14f * d, Shader.TileMode.CLAMP)) }
+        private val mask = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+        private val shape = Path()
+        private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF9FB2D0.toInt()
+            setShadowLayer(16f * d, 0f, 7f * d, ContextCompat.getColor(host.context, R.color.pane_shadow))
+        }
 
         fun draw(canvas: Canvas) {
             content.setPosition(0, 0, host.width, host.height)
             host.drawOne(content.beginRecording(), 0)
             content.endRecording()
             canvas.drawRenderNode(content)
+            drawTop(canvas)
             host.getLocationInWindow(origin)
             for (pane in host.panes) {
                 if (!pane.isShown || pane.width == 0 || pane.height == 0) continue
@@ -90,6 +115,20 @@ class GlassScaffold @JvmOverloads constructor(context: Context, attrs: Attribute
                 drawPane(canvas, pane, (at[0] - origin[0]).toFloat(), (at[1] - origin[1]).toFloat())
             }
             for (i in 1 until host.childCount) host.drawOne(canvas, i)
+        }
+
+        private fun drawTop(canvas: Canvas) {
+            if (host.topInset <= 0) return
+            val h = (host.topInset * 1.45f).toInt()
+            top.setPosition(0, 0, host.width, h)
+            top.beginRecording().drawRenderNode(content)
+            top.endRecording()
+            val w = host.width.toFloat()
+            val layer = canvas.saveLayer(0f, 0f, w, h.toFloat(), null)
+            canvas.drawRenderNode(top)
+            mask.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(-0x1000000, -0x1000000, 0), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, w, h.toFloat(), mask)
+            canvas.restoreToCount(layer)
         }
 
         private fun drawPane(canvas: Canvas, pane: GlassPane, x: Float, y: Float) {
@@ -113,6 +152,13 @@ class GlassScaffold @JvmOverloads constructor(context: Context, attrs: Attribute
             node.endRecording()
             canvas.save()
             canvas.translate(x, y)
+            // Bóng chỉ vẽ bên ngoài tấm kính, nếu không sẽ thấy vệt tối xuyên qua mặt kính.
+            shape.rewind()
+            shape.addRoundRect(0f, 0f, pane.width.toFloat(), pane.height.toFloat(), pane.radius, pane.radius, Path.Direction.CW)
+            canvas.save()
+            canvas.clipOutPath(shape)
+            canvas.drawPath(shape, shadow)
+            canvas.restore()
             canvas.drawRenderNode(node)
             canvas.restore()
         }
@@ -141,8 +187,9 @@ class GlassPane @JvmOverloads constructor(context: Context, attrs: AttributeSet?
                 outline.alpha = 1f
             }
         }
-        elevation = 10f * resources.displayMetrics.density
-        if (Build.VERSION.SDK_INT >= 28) {
+        // Android 12+ dùng bóng do GlassScaffold vẽ; máy cũ có nền đặc nên dùng bóng hệ thống.
+        if (Build.VERSION.SDK_INT < 31) elevation = 10f * resources.displayMetrics.density
+        if (Build.VERSION.SDK_INT in 28..30) {
             outlineAmbientShadowColor = 0x33203A66
             outlineSpotShadowColor = 0x66203A66
         }

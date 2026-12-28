@@ -66,6 +66,14 @@ def tap(text, exact=False, long=False, need=True, wait=1.2):
     return True
 
 
+def tab(i, wait=3):
+    ids = ["tab_pack", "tab_apps", "tab_studio", "tab_more"]
+    for n in nodes():
+        if n.get("resource-id", "").endswith(":id/" + ids[i]):
+            x, y = center(n); sh(f"input tap {x} {y}"); time.sleep(wait); return
+    problems.append("không thấy thẻ " + ids[i])
+
+
 def scroll(dy=900): sh(f"input swipe 540 1500 540 {1500 - dy} 350"); time.sleep(1.2)
 
 
@@ -85,7 +93,7 @@ def main():
     if any("CRASH" in p for p in problems): return
     scroll(1100); shot("02_pack_grid")
     tap("Máy ảnh"); shot("03_icon_sheet"); sh("input keyevent 4")
-    tap("Ứng dụng", True, wait=5); shot("04_apps")
+    tab(1, 5); shot("04_apps")
     tap("Tìm ứng dụng"); sh("input text cai"); time.sleep(3); shot("05_search")
     n = [x for x in nodes() if x.get("focused") == "true" and "EditText" in x.get("class", "")]
     if not n: problems.append("ô tìm kiếm mất tiêu điểm khi gõ")
@@ -101,22 +109,25 @@ def main():
     scroll(1100); shot("11_sliders"); scroll(1400); shot("12_per_app"); crash("studio scroll")
     tap("Logo thật", True, need=False, wait=2); tap("Tách nét", True, need=False, wait=2); shot("13_override")
     tap("Bỏ tùy chỉnh", need=False)
+    scroll(1500); scroll(1500); shot("13b_bottom")
     tap("Lưu icon vào", wait=4); say("gallery:", sh("ls -la /sdcard/Pictures/ColorOS17Icons"))
     if "coloros17.png" not in sh("ls /sdcard/Pictures/ColorOS17Icons"): problems.append("không lưu được PNG")
-    tap("Tiện ích", True, wait=3); shot("14_more"); scroll(1300); shot("15_more2"); scroll(1500); shot("16_more3")
+    tab(3); shot("14_more"); scroll(1300); shot("15_more2"); scroll(1500); shot("16_more3")
     tap("Kiểm tra bản mới", wait=6); shot("17_update"); crash("more")
     # Giao diện tối
-    sh("cmd uimode night yes"); time.sleep(4); tap("Bộ icon", True, wait=4); shot("18_dark_pack")
-    tap("Studio", True, wait=4); shot("19_dark_studio"); tap("Tiện ích", True, wait=3); shot("20_dark_more"); crash("dark")
+    sh("cmd uimode night yes"); time.sleep(4); tab(0, 4); shot("18_dark_pack")
+    tab(2, 4); shot("19_dark_studio"); tab(3); shot("20_dark_more"); crash("dark")
     sh("cmd uimode night no"); time.sleep(3)
     # Gói cá nhân
     sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
-    tap("Bộ icon", True, wait=3)
+    tab(0)
     if find("Tạo gói icon cho cả máy") is None: sh("input swipe 540 700 540 1900 300"); time.sleep(1.5)
     tap("Tạo gói icon cho cả máy", wait=2)
-    for _ in range(40):
-        if find("Install", True) or find("Cài đặt", True): break
-        time.sleep(2)
+    t0 = time.time()
+    while time.time() - t0 < 90:
+        if "PackageInstallerActivity" in sh("dumpsys activity activities | grep -m3 ResumedActivity"): break
+        time.sleep(1)
+    say("hộp thoại cài sau", round(time.time() - t0), "giây"); time.sleep(2)
     shot("21_install_prompt")
     tap("Install", True, wait=12); shot("22_apply_sheet"); crash("pack")
     path = sh("pm path com.example.coloros17icon.pack").strip()
@@ -128,7 +139,7 @@ def main():
         say(sh("dumpsys package com.example.coloros17icon.pack")[:2500])
     sh("input keyevent 4"); time.sleep(1)
     # Widget
-    tap("Tiện ích", True, wait=3); tap("Icon 1×1", wait=5); shot("23_pin_dialog")
+    tab(3); tap("Icon 1×1", wait=5); shot("23_pin_dialog")
     if tap("Add to home screen", need=False, wait=5) or tap("Add automatically", need=False, wait=5):
         shot("24_widget_config")
         if tap("Clock", need=False, wait=4): sh("input keyevent 3"); time.sleep(3); shot("25_home_widget")
@@ -137,7 +148,9 @@ def main():
     sh(f"am start -n {PKG}/com.example.coloros17icon.ui.IconPickerActivity"); time.sleep(4); shot("26_picker"); crash("picker")
     sh("input keyevent 4")
     say(sh(f"dumpsys jobscheduler {PKG}")[:1200])
-    say("anr:", sh("ls /data/anr"))
+    sh(["root"]); time.sleep(3)
+    say("anr:", sh("head -c 600 /data/anr/* | grep -aE 'Cmd line|Subject|==>'"))
+    say("log:", sh(["logcat", "-d", "-s", "IconStudio:*"]))
     open(f"{OUT}/logcat.txt", "w").write(sh(["logcat", "-d"])[-400000:])
     say("PROBLEMS:", problems or "không có")
 

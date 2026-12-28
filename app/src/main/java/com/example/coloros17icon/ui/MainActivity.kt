@@ -209,6 +209,7 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(b.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.isVisible(WindowInsetsCompat.Type.ime())
+            b.scaffold.topInset = bars.top
             pages.forEach { it.setInsets(bars.top, bars.bottom + clearance) }
             b.floating.setPadding(b.floating.paddingLeft, 0, b.floating.paddingRight, bars.bottom + (12 * d).toInt())
             b.floating.visibility = if (ime) View.GONE else View.VISIBLE

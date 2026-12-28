@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
@@ -48,7 +49,8 @@ object UniversalIconNormalizer {
     }
 
     private fun fromLegacy(full: Bitmap, isGame: Boolean): IconArt {
-        val body = trim(full) ?: full
+        // Ngưỡng alpha cao để bỏ bóng đổ mềm vẽ sẵn trong icon cũ.
+        val body = trim(full, 150) ?: full
         val cover = coverage(body)
         val aspect = min(body.width, body.height).toFloat() / max(body.width, body.height).coerceAtLeast(1)
 
@@ -59,6 +61,11 @@ object UniversalIconNormalizer {
             val canvas = Canvas(art)
             canvas.drawColor(edge)
             val zoom = SIZE * 0.012f
+            if (cover < 0.86f) {
+                // Hình tròn: bỏ vành ngoài (viền, bóng) để nền tràn khung không lộ đường tròn.
+                val cut = SIZE * 0.045f
+                canvas.clipPath(Path().apply { addOval(cut, cut, SIZE - cut, SIZE - cut, Path.Direction.CW) })
+            }
             canvas.drawBitmap(body, null, RectF(-zoom, -zoom, SIZE + zoom, SIZE + zoom), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
             var glyph: Bitmap? = null
             if (!isGame) {
@@ -173,13 +180,13 @@ object UniversalIconNormalizer {
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
-    private fun trim(src: Bitmap): Bitmap? {
+    private fun trim(src: Bitmap, minAlpha: Int = 20): Bitmap? {
         val w = src.width
         val h = src.height
         val px = pixels(src)
         var x0 = w; var y0 = h; var x1 = -1; var y1 = -1
         for (y in 0 until h) for (x in 0 until w) {
-            if ((px[y * w + x] ushr 24) > 20) {
+            if ((px[y * w + x] ushr 24) > minAlpha) {
                 if (x < x0) x0 = x
                 if (x > x1) x1 = x
                 if (y < y0) y0 = y
@@ -196,8 +203,8 @@ object UniversalIconNormalizer {
         var r = 0L; var g = 0L; var b = 0L; var n = 0L
         for (i in 0 until 48) {
             val a = i * Math.PI / 24
-            val x = (w / 2 + Math.cos(a) * w * 0.455).toInt().coerceIn(0, w - 1)
-            val y = (h / 2 + Math.sin(a) * h * 0.455).toInt().coerceIn(0, h - 1)
+            val x = (w / 2 + Math.cos(a) * w * 0.44).toInt().coerceIn(0, w - 1)
+            val y = (h / 2 + Math.sin(a) * h * 0.44).toInt().coerceIn(0, h - 1)
             val c = body.getPixel(x, y)
             if (Color.alpha(c) < 200) continue
             r += Color.red(c); g += Color.green(c); b += Color.blue(c); n++
