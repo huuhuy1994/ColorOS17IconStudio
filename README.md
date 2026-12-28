@@ -31,7 +31,7 @@ pip install resvg-py opencv-python-headless numpy
 cd tools/iconforge && python3 export_android.py
 ```
 
-Lệnh này sinh lại ảnh, `appfilter.xml`, `drawable.xml` và `catalog.json`. Đừng sửa tay các file đó.
+Máy cần có phông Inter. Lệnh này sinh lại ảnh, `appfilter.xml`, `drawable.xml` và `catalog.json`. Đừng sửa tay các file đó.
 
 ## Build và phát hành
 
