@@ -21,6 +21,8 @@ def sh(cmd, check=False, timeout=120):
 
 def shot(name):
     time.sleep(1.2)
+    if "00_" not in name and "home" not in name and "widget_open" not in name and find("isn't responding"):
+        problems.append("TREO " + name); say("ANR at", name); tap("Wait", need=False)
     with open(f"{OUT}/{name}.png", "wb") as f:
         f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
     try:
@@ -109,6 +111,7 @@ def main():
         tap("Chrome", need=False); shot("06_multiselect"); tap("Bỏ chọn")
     crash("apps")
     tap("Settings", need=False, wait=3); shot("07_studio"); crash("studio")
+    if find("Kiểu kính") is None: problems.append("Studio không mở ở đầu trang")
     for p, f in (("Clear Glass", "08_clear"), ("Slate Glass · Khớp", "09_slate")):
         tap(p, wait=3); shot(f)
     tap("So sánh", wait=4); shot("10_compare"); tap("Xem một icon", need=False)

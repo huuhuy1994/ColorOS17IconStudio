@@ -21,7 +21,7 @@ class IconStudioApp : Application() {
             addAction(Intent.ACTION_PACKAGE_REMOVED)
             addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
-        }, ContextCompat.RECEIVER_EXPORTED)
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
         NewAppWatcher.schedule(this, prefs.autoDetectNewApps)
     }
 

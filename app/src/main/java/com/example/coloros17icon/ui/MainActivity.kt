@@ -19,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.coloros17icon.IconStudioApp
 import com.example.coloros17icon.core.apply.GlassIconWidgetProvider
@@ -221,6 +222,10 @@ class MainActivity : AppCompatActivity() {
     private fun openTab(index: Int) {
         val target = index.coerceIn(0, 3)
         if (tab == 1 && target != 1) appsPage.clearSelection()
+        currentFocus?.let { f ->
+            f.clearFocus()
+            WindowCompat.getInsetsController(window, f).hide(WindowInsetsCompat.Type.ime())
+        }
         tab = target
         pages.forEachIndexed { i, p -> p.root.visibility = if (i == target) View.VISIBLE else View.GONE }
         tabs.forEachIndexed { i, v -> v.isSelected = i == target }

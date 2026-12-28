@@ -43,9 +43,10 @@
         android:layout_width="wrap_content"
         android:layout_height="42dp"
         android:background="@drawable/bg_widget_pill"
-        android:gravity="center_vertical"
+        android:gravity="center"
+        android:minWidth="42dp"
         android:paddingStart="6dp"
-        android:paddingEnd="12dp">
+        android:paddingEnd="6dp">
         <ImageView
             android:id="@+id/widget_slate_quick_icon"
             android:layout_width="30dp"
@@ -57,6 +58,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:maxWidth="84dp"
