@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.coloros17icon.ColorOS17IconStudioTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-28T14:09:04" hostname="runnervmee2he" time="0.171">
+  <properties/>
+  <testcase name="squircleStaysInsideItsBounds" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.035"/>
+  <testcase name="presetIdsAreUniqueAndKeepOldOnes" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.014"/>
+  <testcase name="phoneAndContactsShareAPackageButKeepDifferentIcons" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.008"/>
+  <testcase name="everyMappedIconExistsAndNothingIsMappedTwice" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.04"/>
+  <testcase name="appFilterTextIsWellFormedAndEscaped" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.01"/>
+  <testcase name="weekdayFollowsTheCalendar" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.01"/>
+  <testcase name="updaterComparesVersionsInsteadOfUnrelatedCodes" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.007"/>
+  <testcase name="keyboardBackupMapsOnlyToPresetsThatExist" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.006"/>
+  <testcase name="perAppOverridesSurviveARoundTrip" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.003"/>
+  <testcase name="exportedDrawableNamesNeverCollide" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.009"/>
+  <testcase name="catalogMatchesDrawableListAndAssets" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.009"/>
+  <testcase name="profilesPointingToRemovedPresetsStillOpen" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.004"/>
+  <testcase name="binaryXmlHasConsistentChunks" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.007"/>
+  <testcase name="searchIgnoresVietnameseMarks" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,108 @@
+Performing Streamed Install
+Success
+
+Starting: Intent { cmp=com.example.coloros17icon.obsidian/com.example.coloros17icon.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.example.coloros17icon.obsidian/com.example.coloros17icon.ui.MainActivity
+TotalTime: 4913
+WaitTime: 4931
+Complete
+
+gallery: total 148
+-rwxrwx--- 1 u0_a177 media_rw 146132 2026-12-28 14:13 settings_coloros17.png
+
+hộp thoại cài sau 0 giây
+pack: package:/data/app/~~gfe5xXI-qqqjPfVpaMLrGw==/com.example.coloros17icon.pack-e2gEH0QeAqRTMcXTLpLe-A==/base.apk
+Activity Resolver Table:
+  Non-Data Actions:
+      com.oplus.launcher.ICON_PACK:
+        f54d3ed com.example.coloros17icon.pack/android.app.Activity filter b1c5d9c
+          Action: "com.oplus.launcher.ICON_PACK"
+          Action: "com.oppo.launcher.ICON_PACK"
+          Category: "android.intent.category.DEFAULT"
+      org.adw.launcher.THEMES:
+        f54d3ed com.example.coloros17icon.pack/android.app.Activity filter 5fea222
+          Action: "org.adw.launcher.THEMES"
+          Category: "android.intent.category.DEFAULT"
+      com.teslacoilsw.launcher.THEME:
+        f54d3ed com.example.coloros17icon.pack/android.app.Activity filter 788be6e
+          Action: "com.teslacoilsw.launcher.THEME"
+          Category: "android.intent.category.DEFAULT"
+      com.gau.go.launcherex.theme:
+        f54d3ed com.example.coloros17icon.pack/android.app.Activity filter 4590a70
+          Action: "com.gau.go.launcherex.theme"
+          Category: "android.intent.category.DEFAULT"
+      com.anddoes.launcher.THEME:
+        f54d3ed com.example.coloros17icon.pack/android.app.Activity filter db7c1e9
+          Action: "com.anddoes.launcher.THEME"
+          Category: "android.intent.category.DEFAULT"
+      com.novalauncher.THEME:
+        f54d3ed com.example.coloros17icon.pack/android.app.Activity filter b1d94b3
+          Action: "com.novalauncher.THEME"
+          Category: "android.intent.category.DEFAULT"
+      com.fede.launcher.THEME_ICONPACK:
+        f54d3ed com.example.coloros17icon.pack/android.app.Activity filter 652c90f
+          Action: "com.fede.launcher.THEME_ICONPACK"
+          Category: "android.intent.category.DEFAULT"
+      com.oppo.launcher.ICON_PACK:
+        f54d3ed com.example.coloros17icon.pack/android.app.Activity filter b1c5d9c
+          Action: "com.oplus.launcher.ICON_PACK"
+          Action: "com.oppo.launcher.ICON_PACK"
+          Category: "android.intent.category.DEFAULT"
+
+Domain verification status:
+
+Key Set Manager:
+  [com.example.coloros17icon.pack]
+      Signing KeySets: 57
+
+Packages:
+  Package [com.example.coloros17icon.pack] (abdf598):
+    appId=10193
+    pkg=Package{f4611f1 com.example.coloros17icon.pack}
+    codePath=/data/app/~~gfe5xXI-qqqjPfVpaMLrGw==/com.example.coloros17icon.pack-e2gEH0QeAqRTMcXTLpLe-A==
+    resourcePath=/data/app/~~gfe5xXI-qqqjPfVpaMLrGw==/com.example.coloros17icon.pack-e2gEH0QeAqRTMcXTLpLe-A==
+    legacyNativeLibraryDir=/data/app/~~gfe5xXI-qqqjPfVpaMLrGw==/com.example.coloros17icon.pack-e2gEH0QeAqRTMcXTLpLe-A==/lib
+    extractNati
+Settings:
+  min_ready_non_active_jobs_count=5 
+  max_non_active_job_batch_delay_ms=1860000 
+  heavy_use_factor=0.9 
+  moderate_use_factor=0.5 
+  min_linear_backoff_time_ms=10000 
+  min_exp_backoff_time_ms=10000 
+  system_stop_to_failure_ratio=3 
+  conn_congestion_delay_frac=0.5 
+  conn_prefetch_relax_frac=0.5 
+  conn_use_cell_signal_strength=true 
+  conn_update_all_jobs_min_interval_ms=60000 
+  conn_low_signal_strength_relax_frac=0.5 
+  prefetch_force_batch_relax_threshold_ms=3600000 
+  enable_api_quotas=true 
+  aq_schedule_count=250 
+  aq_schedule_window_ms=60000 
+  aq_schedule_throw_exception=true 
+  aq_schedule_return_failure=false 
+  enable_execution_safeguards_udc=true 
+  es_u_timeout_uij_count=2 
+  es_u_timeout_ej_count=5 
+  es_u_timeout_reg_count=3 
+  es_u_timeout_total_count=10 
+  es_u_timeout_window_ms=86400000 
+  es_u_anr_count=3 
+  es_u_anr_window_ms=21600000 
+  runtime_min_guarantee_ms=600000 
+  runtime_min_ej_guarantee_ms=180000 
+  runtime_free_quota_max_limit_ms=1800000 
+  runtime_min_ui_guarantee_ms=21600000 
+  runtime_ui_limit_ms=43200000 
+  runtime_min_ui_data_transfer_guarantee_buffer_factor=1.35 
+  runtime_min_ui_data_transfer_guarantee_ms=21600000 
+  runtime_cum
+anr: head: /data/anr/*: No such file or directory
+
+log: --------- beginning of main
+12-28 14:14:43.998  3422  6903 I IconStudio: Gói cá nhân: 18 icon, 784 KB, 930 ms
+
+PROBLEMS: không có
