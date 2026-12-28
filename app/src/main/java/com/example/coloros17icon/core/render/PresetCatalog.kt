@@ -1,133 +1,104 @@
 package com.example.coloros17icon.core.render
 
-enum class PresetGroup(val title: String) {
-    KEYBOARD_SYNC("Đồng bộ Bàn phím ColorOS 17"),
-    COMPANION("Biến thể Bổ sung")
-}
+/** Cách dựng nền kính của một kiểu icon. */
+enum class TileStyle { FLUID, CLEAR, SLATE, GLOSS, MONET }
 
 enum class GlyphStyle(val label: String) {
-    MUTED_BRAND("Màu dịu (-22%)"),
-    WHITE_3D("Trắng tinh 3D"),
     ORIGINAL_BRAND("Màu gốc"),
+    MUTED_BRAND("Màu dịu"),
+    WHITE_3D("Trắng kính"),
     MONO_TINT("Đơn sắc")
 }
 
 enum class IconShapeMode(val label: String) {
-    SQUIRCLE("Squircle ColorOS"),
-    CUSHION_3D("Thấu kính 3D"),
-    CIRCLE("Tròn"),
-    SOFT_ROUNDED("Bo mềm")
+    SQUIRCLE("Bo G2 ColorOS"),
+    SOFT_ROUNDED("Bo mềm"),
+    CUSHION_3D("Gối tròn"),
+    CIRCLE("Tròn")
 }
 
 data class GlassPreset(
     val id: String,
     val name: String,
     val shortName: String,
-    val group: PresetGroup,
     val description: String,
+    val style: TileStyle,
     val isDark: Boolean,
-    val panelOpacity: Int,       // 10..95
-    val blurRadius: Int,         // 0..80
-    val borderGlowPct: Int,      // 0..100
-    val cornerDp: Int,           // 6..18
+    val panelOpacity: Int,          // 10..100
+    val blurRadius: Int,            // 0..80: độ sương của mặt kính
+    val borderGlowPct: Int,         // 0..100: viền contour glow
+    val cornerDp: Int = 12,         // 6..18
     val shapeMode: IconShapeMode = IconShapeMode.SQUIRCLE,
-    val useBrandGradient: Boolean = true,
-    val useDynamicWallpaper: Boolean = false,
-    val overrideBgStart: String? = null,
-    val overrideBgEnd: String? = null,
-    val glyphStyle: GlyphStyle = GlyphStyle.MUTED_BRAND,
-    val isNeonEdge: Boolean = false,
-    val isPrismCrystal: Boolean = false,
+    val glyphStyle: GlyphStyle = GlyphStyle.ORIGINAL_BRAND,
+    val glyphScalePct: Int = 66,
+    val shadowDepthPct: Int = 50,
     val prismaticStrengthPct: Int = 0,
-    val shadowDepthPct: Int = 58,
-    val isFullBleedGloss: Boolean = false,
-    val isSmokedSlate: Boolean = false,
-    val topEdgeSpecular: Boolean = true
+    val bgTop: String? = null,
+    val bgBottom: String? = null
 )
 
-/**
- * Curated 4-Preset Studio Catalog (v3.4):
- * Focused on Smoked Slate Glass matching ColorOS 17 Keyboard.
- */
 object PresetCatalog {
+
+    const val DEFAULT_ID = "fluid_glass_17"
 
     val presets: List<GlassPreset> = listOf(
         GlassPreset(
+            id = DEFAULT_ID,
+            name = "Fluid Glass · ColorOS 17",
+            shortName = "Fluid 17",
+            description = "Kính màu phát sáng, biểu tượng hai lớp, viền contour glow",
+            style = TileStyle.FLUID, isDark = false,
+            panelOpacity = 100, blurRadius = 20, borderGlowPct = 90
+        ),
+        GlassPreset(
+            id = "clear_glass_17",
+            name = "Clear Glass · Kính trong",
+            shortName = "Kính trong",
+            description = "Mặt kính trong suốt, nhìn xuyên hình nền",
+            style = TileStyle.CLEAR, isDark = true,
+            panelOpacity = 30, blurRadius = 34, borderGlowPct = 100,
+            glyphStyle = GlyphStyle.WHITE_3D, shadowDepthPct = 34
+        ),
+        GlassPreset(
             id = "slate_glass_kb",
-            name = "Slate Glass · Khớp Bàn Phím",
-            shortName = "✦ Slate Bàn Phím",
-            group = PresetGroup.KEYBOARD_SYNC,
-            description = "Kính xanh than khói mịn (#2C374A → #1B2433), viền sáng mép trên & màu logo dịu (-22%)",
-            isDark = true,
-            panelOpacity = 84,
-            blurRadius = 42,
-            borderGlowPct = 82,
-            cornerDp = 14,
-            shapeMode = IconShapeMode.SQUIRCLE,
-            useBrandGradient = false,
-            overrideBgStart = "#2C374A",
-            overrideBgEnd = "#1B2433",
-            glyphStyle = GlyphStyle.MUTED_BRAND,
-            shadowDepthPct = 70,
-            isSmokedSlate = true,
-            topEdgeSpecular = true
+            name = "Slate Glass · Khớp bàn phím",
+            shortName = "Slate màu",
+            description = "Kính xanh than của ColorOS17 Keyboard, biểu tượng giữ màu dịu",
+            style = TileStyle.SLATE, isDark = true,
+            panelOpacity = 94, blurRadius = 42, borderGlowPct = 82,
+            glyphStyle = GlyphStyle.MUTED_BRAND, shadowDepthPct = 62,
+            bgTop = "#3B485E", bgBottom = "#1B2433"
         ),
         GlassPreset(
             id = "slate_glass_mono",
-            name = "Slate Glass · Trắng Tinh",
-            shortName = "✦ Slate Trắng",
-            group = PresetGroup.KEYBOARD_SYNC,
-            description = "Nền kính xanh than khói khớp bàn phím + biểu tượng trắng tinh 100% tối giản",
-            isDark = true,
-            panelOpacity = 84,
-            blurRadius = 42,
-            borderGlowPct = 84,
-            cornerDp = 14,
-            shapeMode = IconShapeMode.SQUIRCLE,
-            useBrandGradient = false,
-            overrideBgStart = "#2C374A",
-            overrideBgEnd = "#1B2433",
-            glyphStyle = GlyphStyle.WHITE_3D,
-            shadowDepthPct = 66,
-            isSmokedSlate = true,
-            topEdgeSpecular = true
+            name = "Slate Glass · Trắng tinh",
+            shortName = "Slate trắng",
+            description = "Kính xanh than, biểu tượng trắng tối giản",
+            style = TileStyle.SLATE, isDark = true,
+            panelOpacity = 94, blurRadius = 42, borderGlowPct = 84,
+            glyphStyle = GlyphStyle.WHITE_3D, shadowDepthPct = 60,
+            bgTop = "#3B485E", bgBottom = "#1B2433"
         ),
         GlassPreset(
             id = "full_bleed_gloss",
-            name = "Full-Bleed Gloss · Nguyên Bản",
-            shortName = "Full-Bleed",
-            group = PresetGroup.COMPANION,
-            description = "Giữ 100% màu logo gốc tràn viền, phủ men kính bóng & viền sáng mép trên",
-            isDark = false,
-            panelOpacity = 95,
-            blurRadius = 12,
-            borderGlowPct = 88,
-            cornerDp = 14,
-            shapeMode = IconShapeMode.SQUIRCLE,
-            useBrandGradient = false,
-            glyphStyle = GlyphStyle.ORIGINAL_BRAND,
-            shadowDepthPct = 58,
-            isFullBleedGloss = true,
-            topEdgeSpecular = true
+            name = "Nguyên bản phủ kính",
+            shortName = "Nguyên bản",
+            description = "Giữ nguyên logo thật tràn khung, thêm lớp kính và viền sáng",
+            style = TileStyle.GLOSS, isDark = false,
+            panelOpacity = 100, blurRadius = 12, borderGlowPct = 88
         ),
         GlassPreset(
             id = "dynamic_monet",
-            name = "Dynamic Monet · Hình Nền",
-            shortName = "Dynamic",
-            group = PresetGroup.COMPANION,
-            description = "Tự trích xuất bảng màu từ hình nền điện thoại đang dùng",
-            isDark = false,
-            panelOpacity = 62,
-            blurRadius = 40,
-            borderGlowPct = 78,
-            cornerDp = 14,
-            useBrandGradient = false,
-            useDynamicWallpaper = true,
-            glyphStyle = GlyphStyle.ORIGINAL_BRAND,
-            shadowDepthPct = 50,
-            topEdgeSpecular = true
+            name = "Theo hình nền",
+            shortName = "Hình nền",
+            description = "Nền kính lấy màu từ hình nền đang dùng",
+            style = TileStyle.MONET, isDark = false,
+            panelOpacity = 92, blurRadius = 30, borderGlowPct = 88,
+            glyphStyle = GlyphStyle.WHITE_3D
         )
     )
+
+    fun exists(id: String): Boolean = presets.any { it.id == id }
 
     fun findById(id: String): GlassPreset = presets.firstOrNull { it.id == id } ?: presets.first()
 }

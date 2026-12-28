@@ -1,114 +1,115 @@
 package com.example.coloros17icon.core.storage
 
 import com.example.coloros17icon.core.render.GlobalCategoryPalette
+import com.example.coloros17icon.core.render.GlyphStyle
+import com.example.coloros17icon.core.render.IconShapeMode
+import com.example.coloros17icon.core.render.PresetCatalog
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Pure Kotlin JSON serializer/deserializer supporting BOTH:
- * 1) Full ColorOS 17 Icon Studio backup/restore
- * 2) Direct 1-tap JSON Theme Bridge import from ColorOS 17 Liquid Glass Keyboard!
+ * Sao lưu đầy đủ cấu hình Icon Studio, và đọc được file sao lưu của ColorOS17 Keyboard để đồng bộ tông kính.
  */
 object ThemeBridgeBackupManager {
 
-    data class ImportedThemeState(
-        val sourceType: String, // "ICON_STUDIO" or "COLOROS17_KEYBOARD"
-        val presetId: String,
-        val panelOpacityPct: Int,
-        val blurRadius: Int,
-        val borderGlowPct: Int,
-        val cornerDp: Int,
-        val customAccentHex: String,
-        val useCustomAccent: Boolean,
-        val appUiThemeMode: Int
-    )
+    enum class SourceType { ICON_STUDIO, COLOROS17_KEYBOARD }
 
-    fun exportStudioJson(prefs: IconStudioPrefs): String {
-        val root = JSONObject()
-        root.put("schema", "coloros17_icon_studio_v1")
-        root.put("active_preset_id", prefs.activePresetId)
-        root.put("light_sync_preset_id", prefs.lightSyncPresetId)
-        root.put("dark_sync_preset_id", prefs.darkSyncPresetId)
-        root.put("app_ui_theme_mode", prefs.appUiThemeMode)
-        root.put("panel_opacity_pct", prefs.panelOpacityPct)
-        root.put("glass_blur_radius", prefs.glassBlurRadius)
-        root.put("border_glow_pct", prefs.borderGlowPct)
-        root.put("corner_dp", prefs.cornerDp)
-        root.put("glyph_scale_pct", prefs.glyphScalePct)
-        root.put("light_angle_deg", prefs.lightAngleDeg)
-        root.put("shadow_depth_pct", prefs.shadowDepthPct)
-        root.put("prismatic_strength_pct", prefs.prismaticStrengthPct)
-        root.put("shape_mode", prefs.shapeMode.name)
-        root.put("glyph_style", prefs.glyphStyle.name)
-        root.put("custom_accent_hex", prefs.customAccentHex)
-        root.put("use_custom_accent", prefs.useCustomAccent)
-        root.put("auto_day_night_sync", prefs.autoDayNightSync)
-        root.put("wallpaper_caustics_enabled", prefs.wallpaperCausticsEnabled)
-        root.put("power_saver_acrylic_enabled", prefs.powerSaverAcrylicEnabled)
-        root.put("export_resolution_px", prefs.exportResolutionPx)
-        root.put("github_update_repo", prefs.githubUpdateRepo)
-        return root.toString(2)
-    }
+    data class ImportedThemeState(val sourceType: SourceType, val presetId: String, val values: JSONObject)
 
-    /**
-     * Parses either an Icon Studio JSON backup OR a ColorOS 17 Liquid Glass Keyboard JSON backup.
-     */
+    private const val SCHEMA = "coloros17_icon_studio_v2"
+
+    fun exportStudioJson(p: IconStudioPrefs): String = JSONObject()
+        .put("schema", SCHEMA)
+        .put("active_preset_id", p.activePresetId)
+        .put("light_sync_preset_id", p.lightSyncPresetId)
+        .put("dark_sync_preset_id", p.darkSyncPresetId)
+        .put("app_ui_theme_mode", p.appUiThemeMode)
+        .put("panel_opacity_pct", p.panelOpacityPct)
+        .put("glass_blur_radius", p.glassBlurRadius)
+        .put("border_glow_pct", p.borderGlowPct)
+        .put("corner_dp", p.cornerDp)
+        .put("glyph_scale_pct", p.glyphScalePct)
+        .put("light_angle_deg", p.lightAngleDeg)
+        .put("shadow_depth_pct", p.shadowDepthPct)
+        .put("prismatic_strength_pct", p.prismaticStrengthPct)
+        .put("shape_mode", p.shapeMode.name)
+        .put("glyph_style", p.glyphStyle.name)
+        .put("custom_accent_hex", p.customAccentHex)
+        .put("use_custom_accent", p.useCustomAccent)
+        .put("auto_day_night_sync", p.autoDayNightSync)
+        .put("wallpaper_caustics_enabled", p.wallpaperCausticsEnabled)
+        .put("power_saver_acrylic_enabled", p.powerSaverAcrylicEnabled)
+        .put("auto_detect_new_apps", p.autoDetectNewApps)
+        .put("widget_notification_dots", p.widgetNotificationDots)
+        .put("real_logos_for_brands", p.realLogosForBrands)
+        .put("export_resolution_px", p.exportResolutionPx)
+        .put("github_update_repo", p.githubUpdateRepo)
+        .put("folder_apps", JSONArray(p.folderApps))
+        .put("slate_widget_pkg", p.slateWidgetPackage)
+        .put("slate_widget_label", p.slateWidgetLabel)
+        .put("per_app_overrides", PerAppOverride.toJson(p.getAllPerAppOverrides().mapValues { it.value.copy(hasCustomImage = false) }))
+        .put("profiles", IconStudioPrefs.profilesToJson(p.getCustomProfiles()))
+        .toString(2)
+
     fun parseAnyThemeJson(rawJson: String): ImportedThemeState? {
-        return try {
-            val obj = JSONObject(rawJson)
-            if (obj.optString("schema").startsWith("coloros17_icon_studio")) {
-                ImportedThemeState(
-                    sourceType = "ICON_STUDIO",
-                    presetId = obj.optString("active_preset_id", "slate_glass_kb"),
-                    panelOpacityPct = obj.optInt("panel_opacity_pct", 62).coerceIn(10, 95),
-                    blurRadius = obj.optInt("glass_blur_radius", 38).coerceIn(0, 80),
-                    borderGlowPct = obj.optInt("border_glow_pct", 72).coerceIn(0, 100),
-                    cornerDp = obj.optInt("corner_dp", 14).coerceIn(6, 18),
-                    customAccentHex = obj.optString("custom_accent_hex", "#2F80ED"),
-                    useCustomAccent = obj.optBoolean("use_custom_accent", false),
-                    appUiThemeMode = obj.optInt("app_ui_theme_mode", 0).coerceIn(0, 2)
-                )
-            } else if (obj.has("glass_preset") || obj.has("panel_opacity_pct") || obj.has("key_opacity_pct")) {
-                // Direct bridge from ColorOS 17 Liquid Glass Keyboard JSON!
-                val kbThemeMode = obj.optInt("theme_mode", 0).coerceIn(0, 2)
-                val kbPreset = obj.optInt("glass_preset", 0)
-                val mappedPreset = when (kbPreset) {
-                    1 -> "porcelain_ice"
-                    2 -> "glacier_blue"
-                    3 -> "slate_glass_kb"
-                    4 -> "aurora_lavender"
-                    else -> if (kbThemeMode == 2) "slate_glass_kb" else "slate_glass_kb"
-                }
-                val accentIdx = obj.optInt("accent_preset_index", 0)
-                val hexFromKb = obj.optString("custom_accent_hex", "").ifBlank {
-                    GlobalCategoryPalette.unifiedAccentSwatches.getOrNull(accentIdx)?.startHex ?: "#2E3A4E"
-                }
-                ImportedThemeState(
-                    sourceType = "COLOROS17_KEYBOARD",
-                    presetId = mappedPreset,
-                    panelOpacityPct = obj.optInt("panel_opacity_pct", 55).coerceIn(10, 95),
-                    blurRadius = obj.optInt("glass_blur_radius", 45).coerceIn(0, 80),
-                    borderGlowPct = obj.optInt("border_glow_pct", 70).coerceIn(0, 100),
-                    cornerDp = obj.optInt("key_corner_dp", 14).coerceIn(6, 18),
-                    customAccentHex = hexFromKb,
-                    useCustomAccent = true,
-                    appUiThemeMode = kbThemeMode
-                )
-            } else {
-                null
-            }
-        } catch (_: Throwable) {
-            null
+        val o = runCatching { JSONObject(rawJson) }.getOrNull() ?: return null
+        if (o.optString("schema").startsWith("coloros17_icon_studio")) {
+            val id = o.optString("active_preset_id")
+            return ImportedThemeState(SourceType.ICON_STUDIO, if (PresetCatalog.exists(id)) id else PresetCatalog.DEFAULT_ID, o)
         }
+        if (!(o.has("glass_preset") || o.has("key_opacity_pct") || o.has("key_corner_dp"))) return null
+        // Bàn phím: 1 sứ băng, 2 xanh băng, 3 slate, 4 tím cực quang; còn lại theo chế độ sáng/tối.
+        val preset = when (o.optInt("glass_preset", 0)) {
+            1, 2 -> "clear_glass_17"
+            3 -> "slate_glass_kb"
+            4 -> PresetCatalog.DEFAULT_ID
+            else -> if (o.optInt("theme_mode", 0) == 1) "clear_glass_17" else "slate_glass_kb"
+        }
+        return ImportedThemeState(SourceType.COLOROS17_KEYBOARD, preset, o)
     }
 
-    fun applyImportedState(prefs: IconStudioPrefs, state: ImportedThemeState) {
-        prefs.activePresetId = state.presetId
-        prefs.panelOpacityPct = state.panelOpacityPct
-        prefs.glassBlurRadius = state.blurRadius
-        prefs.borderGlowPct = state.borderGlowPct
-        prefs.cornerDp = state.cornerDp
-        prefs.customAccentHex = state.customAccentHex
-        prefs.useCustomAccent = state.useCustomAccent
-        prefs.appUiThemeMode = state.appUiThemeMode
+    fun applyImportedState(p: IconStudioPrefs, s: ImportedThemeState) {
+        val o = s.values
+        p.applyPreset(PresetCatalog.findById(s.presetId))
+        if (o.has("border_glow_pct")) p.borderGlowPct = o.optInt("border_glow_pct")
+        if (s.sourceType == SourceType.COLOROS17_KEYBOARD) {
+            // Độ mờ và độ nhoè của bàn phím tính cho mặt phím lớn, không áp thẳng cho icon. Chỉ lấy góc bo và màu nhấn.
+            if (o.has("key_corner_dp")) p.cornerDp = o.optInt("key_corner_dp")
+            val hex = o.optString("custom_accent_hex").ifBlank {
+                GlobalCategoryPalette.unifiedAccentSwatches.getOrNull(o.optInt("accent_preset_index", -1))?.startHex.orEmpty()
+            }
+            if (hex.isNotBlank()) p.customAccentHex = hex
+            if (o.has("theme_mode")) p.appUiThemeMode = o.optInt("theme_mode")
+            return
+        }
+        fun int(key: String, set: (Int) -> Unit) { if (o.has(key)) set(o.optInt(key)) }
+        fun bool(key: String, set: (Boolean) -> Unit) { if (o.has(key)) set(o.optBoolean(key)) }
+        fun preset(key: String, set: (String) -> Unit) { o.optString(key).let { if (PresetCatalog.exists(it)) set(it) } }
+        preset("light_sync_preset_id") { p.lightSyncPresetId = it }
+        preset("dark_sync_preset_id") { p.darkSyncPresetId = it }
+        int("app_ui_theme_mode") { p.appUiThemeMode = it }
+        int("panel_opacity_pct") { p.panelOpacityPct = it }
+        int("glass_blur_radius") { p.glassBlurRadius = it }
+        int("corner_dp") { p.cornerDp = it }
+        int("glyph_scale_pct") { p.glyphScalePct = it }
+        int("light_angle_deg") { p.lightAngleDeg = it }
+        int("shadow_depth_pct") { p.shadowDepthPct = it }
+        int("prismatic_strength_pct") { p.prismaticStrengthPct = it }
+        int("export_resolution_px") { p.exportResolutionPx = it }
+        IconShapeMode.entries.firstOrNull { it.name == o.optString("shape_mode") }?.let { p.shapeMode = it }
+        GlyphStyle.entries.firstOrNull { it.name == o.optString("glyph_style") }?.let { p.glyphStyle = it }
+        o.optString("custom_accent_hex").ifBlank { null }?.let { p.customAccentHex = it }
+        bool("use_custom_accent") { p.useCustomAccent = it }
+        bool("auto_day_night_sync") { p.autoDayNightSync = it }
+        bool("wallpaper_caustics_enabled") { p.wallpaperCausticsEnabled = it }
+        bool("power_saver_acrylic_enabled") { p.powerSaverAcrylicEnabled = it }
+        bool("auto_detect_new_apps") { p.autoDetectNewApps = it }
+        bool("widget_notification_dots") { p.widgetNotificationDots = it }
+        bool("real_logos_for_brands") { p.realLogosForBrands = it }
+        o.optString("github_update_repo").ifBlank { null }?.let { p.githubUpdateRepo = it }
+        o.optJSONArray("folder_apps")?.let { a -> p.folderApps = List(a.length()) { a.optString(it) } }
+        if (o.has("slate_widget_pkg")) { p.slateWidgetPackage = o.optString("slate_widget_pkg"); p.slateWidgetLabel = o.optString("slate_widget_label") }
+        o.optJSONObject("per_app_overrides")?.let { p.saveAllPerAppOverrides(PerAppOverride.parseAll(it.toString())) }
+        o.optJSONArray("profiles")?.let { p.saveProfiles(IconStudioPrefs.parseProfiles(it.toString())) }
     }
 }

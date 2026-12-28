@@ -1,43 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_config_root"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="14dp">
-
+    android:paddingStart="@dimen/page_pad"
+    android:paddingEnd="@dimen/page_pad">
     <TextView
-        android:id="@+id/tv_wc_title"
+        android:id="@+id/title"
+        style="@style/Text.Large"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Chọn ứng dụng cho Widget Kính 1×1 (Không tem)"
-        android:textSize="16sp"
-        android:textStyle="bold" />
-
-    <Switch
-        android:id="@+id/sw_wc_show_label"
-        android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_marginTop="14dp"
+        android:textSize="26sp" />
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/show_label"
+        style="@style/SwitchRow"
         android:layout_marginTop="6dp"
-        android:checked="false"
-        android:text="Hiển thị tên ứng dụng bên dưới icon"
-        android:textSize="13sp" />
-
+        android:text="Hiện tên bên dưới icon" />
     <EditText
-        android:id="@+id/et_wc_search"
-        android:layout_width="match_parent"
-        android:layout_height="42dp"
-        android:layout_marginTop="8dp"
-        android:hint="Tìm ứng dụng (Zalo, Chrome, Spotify, ChatGPT...)"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:singleLine="true"
-        android:textSize="13sp" />
-
+        android:id="@+id/search"
+        style="@style/Field"
+        android:layout_marginTop="6dp"
+        android:drawableStart="@drawable/ic_search"
+        android:drawablePadding="10dp"
+        android:hint="Tìm"
+        android:importantForAutofill="no"
+        android:inputType="text" />
     <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rv_wc_apps"
+        android:id="@+id/list"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="10dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:scrollbars="none" />
 </LinearLayout>

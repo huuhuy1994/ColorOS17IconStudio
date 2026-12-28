@@ -1,170 +1,154 @@
 package com.example.coloros17icon.ui.adapter
 
-import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
-import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.coloros17icon.R
-import com.example.coloros17icon.core.apps.InstalledAppItem
-import com.example.coloros17icon.core.apps.InstalledAppsRepository
-import com.example.coloros17icon.core.apps.UniversalIconNormalizer
-import com.example.coloros17icon.core.render.LiquidIconRenderer
-import com.example.coloros17icon.core.storage.IconStudioPrefs
+import com.example.coloros17icon.databinding.ItemAppTileBinding
+import com.example.coloros17icon.ui.widget.Squish
 import java.util.concurrent.Executors
 
+/** Một ô trong lưới icon. [render] chạy ở luồng nền. */
+class GridItem(val key: String, val label: String, val render: () -> Bitmap?)
+
+/**
+ * Lưới icon dùng chung cho Bộ icon, Ứng dụng, màn chọn và cấu hình widget.
+ * Phần đầu trang (tiêu đề, tìm kiếm) là một view có sẵn, không bị dựng lại khi lọc nên không mất tiêu điểm bàn phím.
+ */
 class AppGridAdapter(
-    private val context: Context,
-    private val prefs: IconStudioPrefs,
-    private val onAppClick: (InstalledAppItem) -> Unit,
-    private val onSelectionChanged: (Set<String>) -> Unit
-) : RecyclerView.Adapter<AppGridAdapter.VH>() {
+    private val header: View?,
+    private val onClick: (GridItem) -> Unit,
+    private val onSelection: ((Set<String>) -> Unit)? = null,
+    private val maxSelection: Int = Int.MAX_VALUE
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-    private var items: List<InstalledAppItem> = emptyList()
-    private val selectedPackages = LinkedHashSet<String>()
-    private var multiSelectMode: Boolean = false
-    private var isUiDark: Boolean = false
-    private var renderEpoch: Int = 0
-
-    private val renderExecutor = Executors.newFixedThreadPool(2)
-    private val mainHandler = Handler(Looper.getMainLooper())
-
-    private val iconCache = object : LruCache<String, Bitmap>(16 * 1024) {
+    private var items: List<GridItem> = emptyList()
+    private val selected = LinkedHashSet<String>()
+    private var epoch = 0
+    private val main = Handler(Looper.getMainLooper())
+    private val pool = Executors.newFixedThreadPool(2)
+    private val cache = object : LruCache<String, Bitmap>(24 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
     }
 
-    fun submitList(newItems: List<InstalledAppItem>) {
-        items = newItems
-        notifyDataSetChanged()
+    var selecting = false
+        private set
+    val selection: List<String> get() = selected.toList()
+    private val offset get() = if (header == null) 0 else 1
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        recyclerView.itemAnimator = null
     }
 
-    fun setUiDark(dark: Boolean) {
-        if (isUiDark != dark) {
-            isUiDark = dark
-            notifyDataSetChanged()
-        }
+    fun submit(list: List<GridItem>) {
+        // Không dùng notifyDataSetChanged: đầu trang chứa ô tìm kiếm sẽ bị gỡ ra và mất bàn phím.
+        val old = items.size
+        items = list
+        val shared = minOf(old, list.size)
+        if (shared > 0) notifyItemRangeChanged(offset, shared)
+        if (list.size > old) notifyItemRangeInserted(offset + old, list.size - old)
+        else if (old > list.size) notifyItemRangeRemoved(offset + list.size, old - list.size)
     }
 
-    fun invalidateRenderedIcons() {
-        renderEpoch++
-        iconCache.evictAll()
-        notifyDataSetChanged()
+    /** Vẽ lại toàn bộ sau khi đổi kiểu kính. */
+    fun invalidateIcons() {
+        epoch++
+        cache.evictAll()
+        notifyItemRangeChanged(offset, items.size)
     }
 
-    fun setMultiSelectMode(enabled: Boolean) {
-        multiSelectMode = enabled
-        if (!enabled) selectedPackages.clear()
-        onSelectionChanged(selectedPackages.toSet())
-        notifyDataSetChanged()
+    fun startSelecting(initial: Collection<String> = emptyList()) {
+        selecting = true
+        selected.clear()
+        selected.addAll(initial)
+        changed()
     }
 
-    fun isMultiSelectActive(): Boolean = multiSelectMode
-
-    fun selectAllVisible() {
-        multiSelectMode = true
-        selectedPackages.addAll(items.map { it.packageName })
-        onSelectionChanged(selectedPackages.toSet())
-        notifyDataSetChanged()
+    fun selectAll() {
+        selecting = true
+        selected.addAll(items.map { it.key })
+        changed()
     }
 
     fun clearSelection() {
-        selectedPackages.clear()
-        multiSelectMode = false
-        onSelectionChanged(emptySet())
-        notifyDataSetChanged()
+        if (!selecting && selected.isEmpty()) return
+        selecting = false
+        selected.clear()
+        changed()
     }
 
-    fun getSelectedPackages(): Set<String> = selectedPackages.toSet()
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-        val v = LayoutInflater.from(parent.context).inflate(R.layout.item_app_tile, parent, false)
-        return VH(v)
+    private fun changed() {
+        notifyItemRangeChanged(offset, items.size)
+        onSelection?.invoke(selected)
     }
 
-    override fun getItemCount(): Int = items.size
+    fun release() = pool.shutdownNow()
 
-    override fun onBindViewHolder(holder: VH, position: Int) {
-        val app = items[position]
-        val cacheKey = "${renderEpoch}_${app.packageName}"
-        holder.boundKey = cacheKey
-        holder.tvName.text = app.label
-        holder.tvName.setTextColor(if (isUiDark) Color.parseColor("#E9F0FF") else Color.parseColor("#18253A"))
+    fun spanOf(position: Int, columns: Int): Int = if (header != null && position == 0) columns else 1
 
-        val selected = selectedPackages.contains(app.packageName)
-        holder.tvCheck.visibility = if (multiSelectMode) View.VISIBLE else View.GONE
-        holder.tvCheck.text = if (selected) "✓" else ""
-        holder.tvCheck.setBackgroundResource(if (selected) R.drawable.glass_accent_btn else if (isUiDark) R.drawable.glass_pill_dark else R.drawable.glass_pill_light)
+    override fun getItemCount() = items.size + offset
+    override fun getItemViewType(position: Int) = if (header != null && position == 0) 0 else 1
 
-        val cached = iconCache.get(cacheKey)
-        if (cached != null) {
-            holder.ivIcon.setImageBitmap(cached)
-        } else {
-            holder.ivIcon.setImageResource(R.mipmap.ic_launcher)
-            val epochSnap = renderEpoch
-            renderExecutor.execute {
-                val bmp = renderThumbnail(app)
-                if (bmp != null && epochSnap == renderEpoch) {
-                    iconCache.put(cacheKey, bmp)
-                    mainHandler.post {
-                        if (holder.boundKey == cacheKey) {
-                            holder.ivIcon.setImageBitmap(bmp)
-                        }
-                    }
-                }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        if (viewType == 0) {
+            (header!!.parent as? ViewGroup)?.removeView(header)
+            header.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            return object : RecyclerView.ViewHolder(header) {}
+        }
+        return TileHolder(ItemAppTileBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        if (holder is TileHolder) holder.bind(items[position - offset])
+    }
+
+    inner class TileHolder(private val b: ItemAppTileBinding) : RecyclerView.ViewHolder(b.root) {
+        @Volatile private var bound = ""
+
+        init {
+            Squish.attach(b.root, 0.92f)
+        }
+
+        fun bind(item: GridItem) {
+            val cacheKey = "$epoch|${item.key}"
+            bound = cacheKey
+            b.name.text = item.label
+            val on = item.key in selected
+            b.check.visibility = if (selecting) View.VISIBLE else View.GONE
+            b.check.isSelected = on
+            b.check.setImageResource(if (on) R.drawable.ic_apply else 0)
+            b.root.contentDescription = if (selecting) "${item.label}, ${if (on) "đã chọn" else "chưa chọn"}" else item.label
+            b.root.setOnClickListener { if (selecting) toggle(item) else onClick(item) }
+            b.root.setOnLongClickListener {
+                if (onSelection == null) return@setOnLongClickListener false
+                if (!selecting) { selecting = true; selected.add(item.key); changed() } else toggle(item)
+                true
+            }
+            val ready = cache.get(cacheKey)
+            b.icon.setImageBitmap(ready)
+            if (ready != null || pool.isShutdown) return
+            pool.execute {
+                // Ô đã cuộn qua thì bỏ, không dựng thừa.
+                if (bound != cacheKey) return@execute
+                val bmp = runCatching { item.render() }.getOrNull() ?: return@execute
+                cache.put(cacheKey, bmp)
+                main.post { if (bound == cacheKey) b.icon.setImageBitmap(bmp) }
             }
         }
 
-        holder.itemView.setOnClickListener {
-            if (multiSelectMode) {
-                toggleSelection(app.packageName, position)
-            } else {
-                onAppClick(app)
+        private fun toggle(item: GridItem) {
+            if (!selected.remove(item.key)) {
+                if (selected.size >= maxSelection) return
+                selected.add(item.key)
             }
+            if (selected.isEmpty() && maxSelection == Int.MAX_VALUE) { clearSelection(); return }
+            bindingAdapterPosition.let { if (it != RecyclerView.NO_POSITION) notifyItemChanged(it) }
+            onSelection?.invoke(selected)
         }
-
-        holder.itemView.setOnLongClickListener {
-            if (!multiSelectMode) multiSelectMode = true
-            toggleSelection(app.packageName, position)
-            true
-        }
-    }
-
-    private fun toggleSelection(pkg: String, position: Int) {
-        if (selectedPackages.contains(pkg)) selectedPackages.remove(pkg) else selectedPackages.add(pkg)
-        if (selectedPackages.isEmpty()) multiSelectMode = false
-        onSelectionChanged(selectedPackages.toSet())
-        notifyItemChanged(position)
-    }
-
-    private fun renderThumbnail(app: InstalledAppItem): Bitmap? {
-        return try {
-            val dr = InstalledAppsRepository.loadAppDrawable(context, app.packageName) ?: return null
-            val ov = prefs.getPerAppOverride(app.packageName)
-            val cfg = prefs.buildRenderConfig(ov, showCloneBadge = app.isClonedOrWork)
-            when {
-                app.isCalendarApp -> LiquidIconRenderer.renderDynamicCalendarIcon(cfg, 160)
-                app.isClockApp -> LiquidIconRenderer.renderDynamicClockIcon(cfg, 160)
-                else -> {
-                    val norm = UniversalIconNormalizer.extractAndNormalize(dr, app.isGame)
-                    LiquidIconRenderer.renderIcon(norm, cfg, 160, app.androidCategory)
-                }
-            }
-        } catch (_: Throwable) {
-            null
-        }
-    }
-
-    class VH(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        val ivIcon: ImageView = itemView.findViewById(R.id.iv_tile_icon)
-        val tvName: TextView = itemView.findViewById(R.id.tv_tile_name)
-        val tvCheck: TextView = itemView.findViewById(R.id.tv_tile_check)
-        var boundKey: String = ""
     }
 }

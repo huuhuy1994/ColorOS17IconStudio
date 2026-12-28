@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ColorOS 17 · Máy của tôi</string>
+    <color name="ic_bg_top">#54E6C0</color>
+    <color name="ic_bg_bottom">#3C5BF0</color>
+</resources>

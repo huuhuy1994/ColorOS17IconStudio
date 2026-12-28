@@ -1,13 +1,19 @@
-name: Build ColorOS 17 Slate Glass Icon Pack APK (v3.5.1.1)
+name: Build ColorOS 17 Icon Studio APK
 
 on:
   push:
     branches: [ main, master ]
     tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -28,24 +34,25 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Run Unit Tests
-        run: gradle testDebugUnitTest --stacktrace
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest --stacktrace
 
-      - name: Build Signed Slate Glass APK
-        run: gradle assembleRelease --stacktrace
+      - name: Build signed APK
+        run: gradle :app:assembleRelease --stacktrace
 
-      - name: Collect Signed APK
+      - name: Collect APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/ColorOS17-SlateGlass-KhopBanPhim-v3.5.1.1.${GITHUB_RUN_NUMBER}.apk"
+          VERSION=$(grep -o '"versionName": "[^"]*"' app/build/outputs/apk/release/output-metadata.json | cut -d'"' -f4)
+          cp app/build/outputs/apk/release/app-release.apk "dist/ColorOS17-IconStudio-v${VERSION}.apk"
 
-      - name: Upload Ready-to-Install APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ColorOS17-SlateGlass-APK-v3.5.1.1.${{ github.run_number }}
+          name: ColorOS17-IconStudio-${{ github.run_number }}
           path: dist/*.apk
 
-      - name: Create GitHub Release (Auto-Update Endpoint)
+      - name: Create GitHub Release (nguồn cho tự cập nhật trong ứng dụng)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:

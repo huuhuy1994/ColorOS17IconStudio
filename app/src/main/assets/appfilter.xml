@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ColorOS 17 v3.5 100% Exact Device Sync (157 unique icons) -->
+    <!-- Sinh tự động bởi tools/iconforge/export_android.py. Đừng sửa tay. -->
     <iconback img1="iconback" />
     <iconmask img1="iconmask" />
     <iconupon img1="iconupon" />
-    <scale factor="0.86" />
+    <scale factor="1.0" />
 
     <item component="ComponentInfo{com.android.contacts/com.android.contacts.DialtactsActivityAlias}" drawable="ic_app_phone" />
     <item component="ComponentInfo{com.android.contacts/com.android.contacts.DialtactsActivity}" drawable="ic_app_phone" />
@@ -190,4 +190,13 @@
     <item component="ComponentInfo{com.coloros.gallery3d/com.coloros.gallery3d.app.MainActivity}" drawable="ic_app_gallery" />
     <item component="ComponentInfo{com.google.android.apps.photos/com.google.android.apps.photos.home.HomeActivity}" drawable="ic_app_google_photos" />
     <item component="ComponentInfo{com.example.coloros17icon.obsidian/com.example.coloros17icon.ui.MainActivity}" drawable="ic_app_slate_studio" />
+    <item component="ComponentInfo{com.coloros.calendar/com.android.calendar.AllInOneActivity}" drawable="ic_app_calendar" />
+    <item component="ComponentInfo{com.coloros.note/com.nearme.note.main.MainActivity}" drawable="ic_app_notes" />
+    <item component="ComponentInfo{com.heytap.themestore/com.nearme.themespace.activities.ThemeActivity}" drawable="ic_app_theme" />
+    <item component="ComponentInfo{com.google.android.deskclock/com.android.deskclock.DeskClock}" drawable="ic_app_clock" />
+    <item component="ComponentInfo{com.google.android.calculator/com.android.calculator2.Calculator}" drawable="ic_app_calculator" />
+    <item component="ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity}" drawable="ic_app_messages" />
+    <item component="ComponentInfo{com.google.android.apps.fitness/com.google.android.apps.fitness.welcome.WelcomeActivity}" drawable="ic_app_fitness" />
+    <calendar component="ComponentInfo{com.google.android.calendar/com.android.calendar.AllInOneActivity}" prefix="ic_calendar_" />
+    <calendar component="ComponentInfo{com.coloros.calendar/com.android.calendar.AllInOneActivity}" prefix="ic_calendar_" />
 </resources>

@@ -1,0 +1,143 @@
+"""Chạy thử bản release trên máy ảo: đi qua mọi màn hình, tạo gói cá nhân, chụp ảnh và bắt lỗi."""
+import re, subprocess, sys, time, os
+import xml.etree.ElementTree as ET
+
+APK, OUT = sys.argv[1], sys.argv[2]
+PKG = "com.example.coloros17icon.obsidian"
+log = open(f"{OUT}/smoke.log", "w")
+problems = []
+
+
+def say(*a):
+    print(*a, flush=True); print(*a, file=log, flush=True)
+
+
+def sh(cmd, check=False, timeout=120):
+    r = subprocess.run(["adb"] + (["shell", cmd] if isinstance(cmd, str) else cmd), capture_output=True, timeout=timeout)
+    out = (r.stdout + r.stderr).decode("utf8", "replace")
+    if check and r.returncode: say("ERR", cmd, out)
+    return out
+
+
+def shot(name):
+    time.sleep(1.2)
+    with open(f"{OUT}/{name}.png", "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+    subprocess.run(["convert", f"{OUT}/{name}.png", "-resize", "50%", "-quality", "82", f"{OUT}/{name}.jpg"])
+    if os.path.exists(f"{OUT}/{name}.jpg"): os.remove(f"{OUT}/{name}.png")
+
+
+def nodes():
+    for _ in range(4):
+        sh("uiautomator dump /sdcard/u.xml")
+        x = subprocess.run(["adb", "exec-out", "cat", "/sdcard/u.xml"], capture_output=True).stdout.decode("utf8", "replace")
+        try:
+            return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
+        except Exception:
+            time.sleep(1)
+    return []
+
+
+def center(n):
+    a = list(map(int, re.findall(r"\d+", n.get("bounds"))))
+    return (a[0] + a[2]) // 2, (a[1] + a[3]) // 2
+
+
+def find(text, exact=False):
+    for n in nodes():
+        for v in (n.get("text", ""), n.get("content-desc", "")):
+            if v and (v == text if exact else text.lower() in v.lower()): return n
+    return None
+
+
+def tap(text, exact=False, long=False, need=True, wait=1.2):
+    n = find(text, exact)
+    if n is None:
+        if need: problems.append(f"không thấy '{text}'"); say("MISSING", text)
+        return False
+    x, y = center(n)
+    sh(f"input swipe {x} {y} {x} {y} 900" if long else f"input tap {x} {y}")
+    time.sleep(wait)
+    return True
+
+
+def scroll(dy=900): sh(f"input swipe 540 1500 540 {1500 - dy} 350"); time.sleep(1.2)
+
+
+def crash(where):
+    c = sh(["logcat", "-d", "-b", "crash"])
+    if PKG in c or "coloros17icon" in c:
+        problems.append("CRASH " + where); say("CRASH at", where); say(c[-6000:])
+        sh(["logcat", "-c", "-b", "crash"])
+
+
+def main():
+    sh(["logcat", "-c"]); sh(["logcat", "-c", "-b", "crash"])
+    say(sh(["install", "-r", APK], timeout=300))
+    sh("settings put system font_scale 1.0"); sh("cmd uimode night no")
+    sh(f"am start -W -n {PKG}/com.example.coloros17icon.ui.MainActivity"); time.sleep(9)
+    shot("01_pack"); crash("start")
+    scroll(1100); shot("02_pack_grid")
+    tap("Máy ảnh"); shot("03_icon_sheet"); sh("input keyevent 4")
+    tap("Ứng dụng", True, wait=5); shot("04_apps")
+    tap("Tìm ứng dụng"); sh("input text cai"); time.sleep(3); shot("05_search")
+    n = [x for x in nodes() if x.get("focused") == "true" and "EditText" in x.get("class", "")]
+    if not n: problems.append("ô tìm kiếm mất tiêu điểm khi gõ")
+    sh("input keyevent 67"); sh("input keyevent 67"); sh("input keyevent 67"); sh("input keyevent 4"); time.sleep(2)
+    if tap("Settings", long=True, need=False) or tap("Cài đặt", long=True, need=False):
+        tap("Chrome", need=False); shot("06_multiselect"); tap("Bỏ chọn")
+    crash("apps")
+    tap("Settings", need=False, wait=3); shot("07_studio"); crash("studio")
+    for p, f in (("Clear Glass", "08_clear"), ("Slate Glass · Khớp", "09_slate")):
+        tap(p, wait=3); shot(f)
+    tap("So sánh", wait=4); shot("10_compare"); tap("Xem một icon", need=False)
+    tap("Fluid Glass", wait=3)
+    scroll(1100); shot("11_sliders"); scroll(1400); shot("12_per_app"); crash("studio scroll")
+    tap("Logo thật", True, need=False, wait=2); tap("Tách nét", True, need=False, wait=2); shot("13_override")
+    tap("Bỏ tùy chỉnh", need=False)
+    tap("Lưu icon vào", wait=4); say("gallery:", sh("ls -la /sdcard/Pictures/ColorOS17Icons"))
+    if "coloros17.png" not in sh("ls /sdcard/Pictures/ColorOS17Icons"): problems.append("không lưu được PNG")
+    tap("Tiện ích", True, wait=3); shot("14_more"); scroll(1300); shot("15_more2"); scroll(1500); shot("16_more3")
+    tap("Kiểm tra bản mới", wait=6); shot("17_update"); crash("more")
+    # Giao diện tối
+    sh("cmd uimode night yes"); time.sleep(4); tap("Bộ icon", True, wait=4); shot("18_dark_pack")
+    tap("Studio", True, wait=4); shot("19_dark_studio"); tap("Tiện ích", True, wait=3); shot("20_dark_more"); crash("dark")
+    sh("cmd uimode night no"); time.sleep(3)
+    # Gói cá nhân
+    sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow")
+    tap("Bộ icon", True, wait=3)
+    if find("Tạo gói icon cho cả máy") is None: sh("input swipe 540 700 540 1900 300"); time.sleep(1.5)
+    tap("Tạo gói icon cho cả máy", wait=2)
+    for _ in range(40):
+        if find("Install", True) or find("Cài đặt", True): break
+        time.sleep(2)
+    shot("21_install_prompt")
+    tap("Install", True, wait=12); shot("22_apply_sheet"); crash("pack")
+    path = sh("pm path com.example.coloros17icon.pack").strip()
+    say("pack:", path)
+    if not path.startswith("package:"):
+        problems.append("gói cá nhân chưa được cài"); say(sh(["logcat", "-d", "-s", "IconStudio:*", "PackageInstaller:*", "PackageManager:*"])[-5000:])
+    else:
+        sh(["pull", path.split("package:")[1].splitlines()[0], f"{OUT}/pack.apk"])
+        say(sh("dumpsys package com.example.coloros17icon.pack")[:2500])
+    sh("input keyevent 4"); time.sleep(1)
+    # Widget
+    tap("Tiện ích", True, wait=3); tap("Icon 1×1", wait=5); shot("23_pin_dialog")
+    if tap("Add to home screen", need=False, wait=5) or tap("Add automatically", need=False, wait=5):
+        shot("24_widget_config")
+        if tap("Clock", need=False, wait=4): sh("input keyevent 3"); time.sleep(3); shot("25_home_widget")
+    crash("widget")
+    # Màn chọn icon của launcher
+    sh(f"am start -n {PKG}/com.example.coloros17icon.ui.IconPickerActivity"); time.sleep(4); shot("26_picker"); crash("picker")
+    sh("input keyevent 4")
+    say(sh(f"dumpsys jobscheduler {PKG}")[:1200])
+    say("anr:", sh("ls /data/anr"))
+    open(f"{OUT}/logcat.txt", "w").write(sh(["logcat", "-d"])[-400000:])
+    say("PROBLEMS:", problems or "không có")
+
+
+try:
+    main()
+except Exception as e:
+    import traceback
+    say("DRIVER", traceback.format_exc())

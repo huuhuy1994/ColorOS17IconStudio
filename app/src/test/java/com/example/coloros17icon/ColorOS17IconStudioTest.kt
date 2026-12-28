@@ -1,89 +1,193 @@
 package com.example.coloros17icon
 
-import com.example.coloros17icon.core.apply.AppFilterXmlBuilder
-import com.example.coloros17icon.core.apply.GlassSlateWidgetProvider
+import com.example.coloros17icon.core.apps.InstalledAppsRepository
+import com.example.coloros17icon.core.pack.AppFilterXmlBuilder
+import com.example.coloros17icon.core.pack.BinaryXml
+import com.example.coloros17icon.core.pack.IconCatalog
 import com.example.coloros17icon.core.render.GlassMath
-import com.example.coloros17icon.core.render.GlobalCategoryPalette
 import com.example.coloros17icon.core.render.GlyphStyle
+import com.example.coloros17icon.core.render.IconRenderStrategy
+import com.example.coloros17icon.core.render.LiquidIconRenderer
 import com.example.coloros17icon.core.render.PresetCatalog
-import com.example.coloros17icon.core.render.PresetGroup
+import com.example.coloros17icon.core.storage.IconSource
+import com.example.coloros17icon.core.storage.IconStudioPrefs
+import com.example.coloros17icon.core.storage.PerAppOverride
 import com.example.coloros17icon.core.storage.ThemeBridgeBackupManager
 import com.example.coloros17icon.core.update.InAppUpdateManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.Calendar
+import javax.xml.parsers.DocumentBuilderFactory
 
 class ColorOS17IconStudioTest {
 
+    private val main = File("src/main")
+    private fun xml(path: String) = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(main, path)).documentElement
+    private fun items(path: String, tag: String) = xml(path).getElementsByTagName(tag).let { n -> List(n.length) { n.item(it).attributes } }
+    private val drawables = File(main, "res/drawable-nodpi").list()!!.map { it.substringBeforeLast('.') }.toSet()
+    private val catalog = IconCatalog.parseEntries(File(main, "assets/catalog.json").readText())
+
+    // ---------------------------------------------------------------- gói icon
+
     @Test
-    fun squircleGeometryIsSymmetricAndBounded() {
-        val pts = GlassMath.generateSquirclePoints(cx = 256f, cy = 256f, rx = 200f, ry = 200f, exponent = 4.4f, steps = 144)
-        assertEquals(144, pts.size)
-        for (p in pts) {
-            assertTrue("X out of bounds: ${p.x}", p.x in 55.9f..456.1f)
-            assertTrue("Y out of bounds: ${p.y}", p.y in 55.9f..456.1f)
+    fun everyMappedIconExistsAndNothingIsMappedTwice() {
+        val rows = items("res/xml/appfilter.xml", "item")
+        assertTrue("Quá ít ánh xạ: ${rows.size}", rows.size >= 185)
+        val comps = rows.map { it.getNamedItem("component").nodeValue }
+        assertEquals("Ánh xạ trùng", comps.size, comps.toSet().size)
+        rows.forEach {
+            val c = it.getNamedItem("component").nodeValue
+            assertTrue(c, Regex("ComponentInfo\\{[\\w.]+/[\\w.$]+\\}").matches(c))
+            assertTrue("Thiếu ảnh ${it.getNamedItem("drawable").nodeValue}", it.getNamedItem("drawable").nodeValue in drawables)
         }
+        listOf("iconback", "iconmask", "iconupon").forEach { assertTrue(it in drawables) }
+        (1..31).forEach { assertTrue("ic_calendar_$it" in drawables) }
     }
 
     @Test
-    fun curatedV34CatalogFocusesOnSlateGlassWithoutLiquidClear() {
-        assertEquals(4, PresetCatalog.presets.size)
-        assertFalse(PresetCatalog.presets.any { it.id == "liquid_clear_v3" })
-
-        val slate = PresetCatalog.findById("slate_glass_kb")
-        assertEquals("slate_glass_kb", slate.id)
-        assertTrue(slate.isSmokedSlate)
-        assertTrue(slate.topEdgeSpecular)
-        assertEquals(GlyphStyle.MUTED_BRAND, slate.glyphStyle)
-        assertEquals("#2C374A", slate.overrideBgStart)
-        assertEquals("#1B2433", slate.overrideBgEnd)
-        assertTrue(PresetCatalog.presets.any { it.group == PresetGroup.KEYBOARD_SYNC })
+    fun catalogMatchesDrawableListAndAssets() {
+        val listed = items("res/xml/drawable.xml", "item").map { it.getNamedItem("drawable").nodeValue }
+        assertEquals(catalog.map { it.drawableName }.toSet(), listed.toSet())
+        assertEquals(listed.size, listed.toSet().size)
+        catalog.forEach { assertTrue(it.drawableName, it.drawableName in drawables) }
+        catalog.filterNot { it.key == "google_calendar" }.forEach { assertTrue(it.glyphName, it.glyphName in drawables) }
+        assertEquals(File(main, "assets/appfilter.xml").readText(), File(main, "res/xml/appfilter.xml").readText())
+        assertEquals(File(main, "assets/drawable.xml").readText(), File(main, "res/xml/drawable.xml").readText())
     }
 
     @Test
-    fun globalCategoryPaletteHarmonizesBrandAndNeutralColors() {
-        assertTrue(GlobalCategoryPalette.isNeutralColor(0xFF1A1A1A.toInt()))
-        assertFalse(GlobalCategoryPalette.isNeutralColor(0xFF2F80ED.toInt()))
-        val darkPair = GlobalCategoryPalette.harmonizeBrandGlass(0xFF2F80ED.toInt(), isDarkGlass = true)
-        assertFalse(GlassMath.isLightColor(darkPair.endArgb))
+    fun phoneAndContactsShareAPackageButKeepDifferentIcons() {
+        val data = IconCatalog.Data(catalog, emptyMap())
+        assertEquals("phone", data.find("com.android.contacts", "com.android.contacts.DialtactsActivityAlias")?.key)
+        assertEquals("contacts", data.find("com.android.contacts", "com.android.contacts.PeopleActivityAlias")?.key)
+        assertEquals("zalo", data.find("com.zing.zalo", "com.zing.zalo.ui.TenMoi")?.key)
+        assertNull(data.find("com.khong.co", "A"))
+    }
+
+    // ---------------------------------------------------------------- xuất gói
+
+    @Test
+    fun exportedDrawableNamesNeverCollide() {
+        val names = AppFilterXmlBuilder.NameAllocator()
+        val made = listOf(
+            names.allocate("Điện thoại", "com.android.contacts"), names.allocate("Điện thoại", "com.android.contacts"),
+            names.allocate("1688", "com.alibaba.wireless"), names.allocate("微信", "com.tencent.mm"))
+        assertEquals(made.size, made.toSet().size)
+        assertEquals("dien_thoai", made[0])
+        made.forEach { assertTrue(it, Regex("[a-z][a-z0-9_]*").matches(it)) }
     }
 
     @Test
-    fun themeBridgeMapsKeyboardBackupDirectlyToSlateGlass() {
-        val kbJson = """
-            {
-              "theme_mode": 2,
-              "glass_preset": 3,
-              "panel_opacity_pct": 52,
-              "glass_blur_radius": 45,
-              "border_glow_pct": 78,
-              "key_corner_dp": 14,
-              "accent_preset_index": 0,
-              "custom_accent_hex": "#2E3A4E"
-            }
-        """.trimIndent()
-        val parsed = ThemeBridgeBackupManager.parseAnyThemeJson(kbJson)
-        assertNotNull(parsed)
-        assertEquals("COLOROS17_KEYBOARD", parsed!!.sourceType)
-        assertEquals("slate_glass_kb", parsed.presetId)
+    fun appFilterTextIsWellFormedAndEscaped() {
+        val tree = AppFilterXmlBuilder.appFilter(listOf(AppFilterXmlBuilder.Entry("a.b", "a.b.C\$D&\"", "x")), listOf("a.b/a.b.C" to "ic_calendar_"))
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(tree.toText().byteInputStream())
+        assertEquals("ComponentInfo{a.b/a.b.C\$D&\"}", doc.getElementsByTagName("item").item(0).attributes.getNamedItem("component").nodeValue)
+        assertEquals(1, doc.getElementsByTagName("calendar").length)
     }
 
     @Test
-    fun slateWidgetFormatsVietnameseShortDateCleanly() {
-        val cal = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 10) }
-        assertEquals("Th 5, 10/12", GlassSlateWidgetProvider.formatVietnameseShortDate(cal))
+    fun binaryXmlHasConsistentChunks() {
+        val tree = AppFilterXmlBuilder.appFilter(List(40) { AppFilterXmlBuilder.Entry("p$it", "p$it.Màn", "s%03d".format(it)) })
+        val bytes = BinaryXml.encode(tree)
+        val buf = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals(0x0003, buf.getShort(0).toInt())
+        assertEquals(bytes.size, buf.getInt(4))
+        var at = 8
+        var open = 0
+        var elements = 0
+        while (at < bytes.size) {
+            val size = buf.getInt(at + 4)
+            assertEquals(0, size % 4)
+            when (buf.getShort(at).toInt()) { 0x0102 -> { open++; elements++ }; 0x0103 -> open-- }
+            at += size
+        }
+        assertEquals(bytes.size, at)
+        assertEquals(0, open)
+        assertEquals(1 + 4 + 40, elements)
+    }
+
+    // ---------------------------------------------------------------- cập nhật
+
+    @Test
+    fun updaterComparesVersionsInsteadOfUnrelatedCodes() {
+        assertTrue(InAppUpdateManager.isNewer("v4.0.1", "4.0.0.36"))
+        assertTrue(InAppUpdateManager.isNewer("v4.0.0.41", "4.0.0.39"))
+        assertTrue(InAppUpdateManager.isNewer("v10.0", "9.9.9.900"))
+        assertFalse(InAppUpdateManager.isNewer("v4.0.0", "4.0.0.36"))
+        assertFalse(InAppUpdateManager.isNewer("v3.5.1", "4.0.0"))
+        assertFalse(InAppUpdateManager.isNewer("ban-moi", "4.0.0"))
+        assertEquals("huuhuy1994/ColorOS17IconStudio", InAppUpdateManager.normalizeRepoSlug("https://github.com/huuhuy1994/ColorOS17IconStudio/"))
+    }
+
+    // ---------------------------------------------------------------- cấu hình
+
+    @Test
+    fun perAppOverridesSurviveARoundTrip() {
+        val full = PerAppOverride("a/b", 70, IconRenderStrategy.FLOATING_GLYPH, GlyphStyle.WHITE_3D, "Tên", "🎵", IconSource.DEVICE, "phone", true)
+        val map = mapOf("a/b" to full, "c/d" to PerAppOverride("c/d"))
+        val back = PerAppOverride.parseAll(PerAppOverride.toJson(map).toString())
+        assertEquals(mapOf("a/b" to full), back)
+        assertTrue(PerAppOverride.parseAll("không phải json").isEmpty())
+        // Bản 3.x luôn ghi scale, label, emoji.
+        val old = PerAppOverride.parseAll("""{"com.x":{"scale":80,"label":"","emoji":""}}""").getValue("com.x")
+        assertEquals(80, old.scalePct)
+        assertNull(old.catalogKey)
     }
 
     @Test
-    fun updaterAndAppFilterHelpersWork() {
-        assertEquals(30505, InAppUpdateManager.parseVersionCodeFromTag("v3.5.5"))
-        assertEquals("huydev/ColorOS17IconStudio", InAppUpdateManager.normalizeRepoSlug("https://github.com/huydev/ColorOS17IconStudio/"))
-        val xml = AppFilterXmlBuilder.buildAppFilterXml(
-            listOf(AppFilterXmlBuilder.Entry("com.zing.zalo", "com.zing.zalo.ui.ZaloActivity", "com_zing_zalo"))
-        )
-        assertTrue(xml.contains("ComponentInfo{com.zing.zalo/com.zing.zalo.ui.ZaloActivity}"))
+    fun profilesPointingToRemovedPresetsStillOpen() {
+        val p = IconStudioPrefs.parseProfiles("""[{"id":"x","name":"Cũ","presetId":"coloros_fresh","opacity":62}]""").single()
+        assertEquals(PresetCatalog.DEFAULT_ID, PresetCatalog.findById(p.presetId).id)
+        assertEquals(62, p.panelOpacityPct)
+        assertEquals(listOf(p), IconStudioPrefs.parseProfiles(IconStudioPrefs.profilesToJson(listOf(p)).toString()))
+    }
+
+    @Test
+    fun keyboardBackupMapsOnlyToPresetsThatExist() {
+        for (preset in 0..6) for (mode in 0..2) {
+            val s = ThemeBridgeBackupManager.parseAnyThemeJson("""{"theme_mode":$mode,"glass_preset":$preset,"key_corner_dp":14}""")
+            assertNotNull(s)
+            assertEquals(ThemeBridgeBackupManager.SourceType.COLOROS17_KEYBOARD, s!!.sourceType)
+            assertTrue(s.presetId, PresetCatalog.exists(s.presetId))
+        }
+        assertNull(ThemeBridgeBackupManager.parseAnyThemeJson("""{"khac":1}"""))
+        assertNull(ThemeBridgeBackupManager.parseAnyThemeJson("hỏng"))
+    }
+
+    // ---------------------------------------------------------------- hình học, chữ
+
+    @Test
+    fun squircleStaysInsideItsBounds() {
+        val pts = GlassMath.generateSquirclePoints(256f, 256f, 200f, 200f, GlassMath.cornerDpToSquircleExponent(12), 144)
+        assertEquals(144, pts.size)
+        pts.forEach { assertTrue(it.x in 55.9f..456.1f && it.y in 55.9f..456.1f) }
+    }
+
+    @Test
+    fun searchIgnoresVietnameseMarks() {
+        assertEquals("dien thoai", InstalledAppsRepository.fold("Điện Thoại"))
+        assertEquals("thu vien anh", InstalledAppsRepository.fold("Thư viện ảnh"))
+    }
+
+    @Test
+    fun weekdayFollowsTheCalendar() {
+        val cal = Calendar.getInstance().apply { clear(); set(2026, Calendar.DECEMBER, 28) }
+        assertEquals("THỨ 2", LiquidIconRenderer.vietnameseWeekday(cal))
+        cal.add(Calendar.DAY_OF_MONTH, 6)
+        assertEquals("CN", LiquidIconRenderer.vietnameseWeekday(cal))
+    }
+
+    @Test
+    fun presetIdsAreUniqueAndKeepOldOnes() {
+        val ids = PresetCatalog.presets.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        listOf("slate_glass_kb", "slate_glass_mono", "full_bleed_gloss", "dynamic_monet").forEach { assertTrue(it, it in ids) }
     }
 }

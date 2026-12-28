@@ -1,0 +1,112 @@
+package com.example.coloros17icon.ui.page
+
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.widget.addTextChangedListener
+import androidx.recyclerview.widget.GridLayoutManager
+import com.example.coloros17icon.R
+import com.example.coloros17icon.core.apply.IconExportManager
+import com.example.coloros17icon.core.apps.InstalledAppsRepository
+import com.example.coloros17icon.core.pack.IconCatalog
+import com.example.coloros17icon.core.pack.PersonalPackBuilder
+import com.example.coloros17icon.core.storage.IconSource
+import com.example.coloros17icon.core.storage.PerAppOverride
+import com.example.coloros17icon.databinding.HeaderPackBinding
+import com.example.coloros17icon.databinding.PageListBinding
+import com.example.coloros17icon.ui.AppsStore
+import com.example.coloros17icon.ui.MainActivity
+import com.example.coloros17icon.ui.Sheets
+import com.example.coloros17icon.ui.adapter.AppGridAdapter
+import com.example.coloros17icon.ui.adapter.GridItem
+import com.example.coloros17icon.ui.preview.IconPreviewCanvasView
+import com.example.coloros17icon.ui.widget.Chips
+import com.example.coloros17icon.ui.widget.Squish
+
+/** Trang đầu: xem trước màn hình chính, tạo gói cho cả máy, duyệt icon vẽ sẵn. */
+class PackPage(private val host: MainActivity, parent: ViewGroup) : Page {
+
+    private val list = PageListBinding.inflate(LayoutInflater.from(host), parent, false).root
+    private val head = HeaderPackBinding.inflate(LayoutInflater.from(host), list, false)
+    private val catalog = IconCatalog.get(host)
+    private var category: String? = null
+    private val adapter = AppGridAdapter(head.root, onClick = { open(it.key) })
+    override val root: View get() = list
+
+    init {
+        list.layoutManager = GridLayoutManager(host, 4).apply {
+            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int) = adapter.spanOf(position, 4)
+            }
+        }
+        list.adapter = adapter
+        head.hero.mode = IconPreviewCanvasView.Mode.HOME
+        head.search.addTextChangedListener { filter() }
+        Chips<String?>(head.chips) { category = it; filter() }.setup(listOf<String?>(null) + catalog.categories, null) { it ?: "Tất cả" }
+        Squish.attach(head.btnPersonal, 0.97f)
+        head.btnPersonal.setOnClickListener { host.buildPersonalPack() }
+        head.themeToggle.setOnClickListener { host.cycleTheme() }
+        showThemeIcon()
+        filter()
+    }
+
+    fun showThemeIcon() = head.themeToggle.setImageResource(
+        when (host.prefs.appUiThemeMode) { 1 -> R.drawable.ic_sun; 2 -> R.drawable.ic_moon; else -> R.drawable.ic_theme_auto })
+
+    private fun filter() {
+        val q = InstalledAppsRepository.fold(head.search.text?.toString().orEmpty().trim())
+        adapter.submit(catalog.entries
+            .filter { (category == null || it.category == category) && (q.isEmpty() || q in InstalledAppsRepository.fold(it.label) || q in it.key) }
+            .map { e -> GridItem(e.key, e.label) { IconCatalog.bitmap(host, e.drawableName) } })
+    }
+
+    override fun onAppsChanged() {
+        val apps = AppsStore.apps.filterNot { it.isCloned }
+        if (apps.isEmpty()) return
+        val covered = apps.count { catalog.find(it.packageName, it.activityName) != null }
+        head.coverage.text = "${catalog.entries.size} icon vẽ sẵn, khớp $covered trên ${apps.size} ứng dụng của máy"
+        refresh()
+    }
+
+    override fun refresh() {
+        head.btnPersonal.text = if (PersonalPackBuilder.isInstalled(host)) "Cập nhật gói icon của máy" else "Tạo gói icon cho cả máy"
+        host.homeTiles(withOriginals = false) { head.hero.setTiles(it) }
+    }
+
+    fun showProgress(done: Int, total: Int, text: String?) {
+        val busy = text != null
+        head.personalProgress.visibility = if (busy) View.VISIBLE else View.GONE
+        head.btnPersonal.isEnabled = !busy
+        head.btnPersonal.alpha = if (busy) 0.6f else 1f
+        if (busy) {
+            head.personalProgress.max = total.coerceAtLeast(1)
+            head.personalProgress.setProgressCompat(done, true)
+        }
+        head.personalNote.text = text ?: "Mọi ứng dụng đang cài đều có icon kính, logo lấy thẳng từ máy bạn."
+    }
+
+    private fun open(key: String) {
+        val e = catalog.byKey[key] ?: return
+        val bmp = IconCatalog.bitmap(host, e.drawableName)
+        val onDevice = AppsStore.apps.firstOrNull { catalog.find(it.packageName, it.activityName)?.key == key }
+        Sheets.icon(host, bmp, e.label,
+            if (onDevice != null) "Đang khớp với ${onDevice.label} trên máy" else e.category,
+            "Gán cho một ứng dụng", {
+                Sheets.pickApps(host, "Dùng icon “${e.label}” cho", host.prefs, 1) { picked ->
+                    val app = picked.first()
+                    val old = host.prefs.getPerAppOverride(app) ?: PerAppOverride(app.key)
+                    host.prefs.savePerAppOverride(old.copy(key = app.key, catalogKey = e.key, source = IconSource.AUTO, hasCustomImage = false, customTextOrEmoji = ""))
+                    host.onStyleChanged()
+                    host.toast("Đã gán icon ${e.label} cho ${app.label}")
+                }
+            },
+            "Lưu ảnh vào Thư viện", {
+                if (bmp != null) host.withStorage { host.io { IconExportManager.savePng(host, bmp, e.key) }.then { uri -> host.toast(if (uri != null) "Đã lưu vào Pictures/${IconExportManager.FOLDER}" else "Không lưu được ảnh") } }
+            })
+    }
+
+    override fun onStyleChanged() = refresh()
+    override fun scrollToTop() = list.smoothScrollToPosition(0)
+    override fun setInsets(top: Int, bottom: Int) = list.setPadding(list.paddingLeft, top, list.paddingRight, bottom)
+    override fun release() = adapter.release()
+}
