@@ -87,7 +87,7 @@ class AppGridAdapter(
         onSelection?.invoke(selected)
     }
 
-    fun release() = pool.shutdownNow()
+    fun release() { pool.shutdownNow() }
 
     fun spanOf(position: Int, columns: Int): Int = if (header != null && position == 0) columns else 1
 
