@@ -72,7 +72,7 @@ class GlassIconWidgetProvider : GlassWidgetProvider() {
             prefs.getPerAppOverride(app).let { ov ->
                 val dot = prefs.widgetNotificationDots && GlassNotificationListener.hasUnreadNotification(app.packageName)
                 AppIconPipeline.render(context, app, prefs, size, ov, prefs.widgetPreset,
-                    prefs.buildRenderConfig(ov, prefs.widgetPreset, showCloneBadge = app.isCloned, showNotificationDot = dot), clockHands)
+                    prefs.buildRenderConfig(ov, prefs.widgetPreset, showCloneBadge = app.isCloned, showNotificationDot = dot), clockHands, live = true)
             }
 
         fun launchIntent(context: Context, requestCode: Int, app: InstalledAppItem): PendingIntent = PendingIntent.getActivity(

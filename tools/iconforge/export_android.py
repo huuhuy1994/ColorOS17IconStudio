@@ -16,6 +16,10 @@ HEAD_RED = "#FF5A50"
 
 
 def calendar_layers(day):
+    if day == 0:  # ảnh tĩnh: lưới ngày, không in số để không bao giờ sai ngày
+        dots = [(23 + c_ * 18, 45.5 + r_ * 16.5, c_, r_) for r_ in range(3) for c_ in range(4)]
+        return [("A:" + HEAD_RED, r(0, 0, 100, 29)), ("P", c(33, 15, 4.6) + c(67, 15, 4.6)),
+                ("A:#8494AD", "".join(c(x, y, 4) for x, y, a, b in dots if (a, b) != (2, 1))), ("A:" + HEAD_RED, c(59, 62, 6.4))]
     return [("A:" + HEAD_RED, r(0, 0, 100, 29)),
             ("P", c(33, 15, 4.6) + c(67, 15, 4.6)),
             ("A:#1E2A3D", txt(str(day), 47, 50, 80, 700, -1.5))]
@@ -26,8 +30,8 @@ def make_calendar(day):
     g = F.glyph(calendar_layers(day), "#FFFFFF", "#E3EAF5", 1.0, True)
     t = F.compose(t, g, "#C6D2E4", True)
     full = F.finish(t, True)
-    F.export(full, os.path.join(OUT, f"ic_calendar_{day}.webp"), 90, 240)
-    if day == 17: F.export(full, os.path.join(OUT, "ic_app_google_calendar.webp"))
+    if day == 0: F.export(full, os.path.join(OUT, "ic_app_google_calendar.webp"))
+    else: F.export(full, os.path.join(OUT, f"ic_calendar_{day}.webp"), 90, 240)
     return day
 
 
@@ -159,6 +163,6 @@ if __name__ == "__main__":
     for f in glob.glob(os.path.join(OUT, "*.webp")): os.remove(f)
     with ProcessPoolExecutor(2) as ex:
         n = len(list(ex.map(one, [k for k in list(FN) + list(BRANDS)], chunksize=4)))
-        list(ex.map(make_calendar, range(1, 32), chunksize=4))
+        list(ex.map(make_calendar, range(0, 32), chunksize=4))
     fallback_layers(); launcher_icon()
     print("icons", n, "map/keys", write_xml())

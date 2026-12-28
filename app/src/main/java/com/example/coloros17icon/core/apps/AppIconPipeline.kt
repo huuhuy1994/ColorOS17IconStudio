@@ -2,7 +2,6 @@ package com.example.coloros17icon.core.apps
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.util.LruCache
 import com.example.coloros17icon.core.pack.IconCatalog
 import com.example.coloros17icon.core.render.GlassPreset
@@ -57,12 +56,16 @@ object AppIconPipeline {
         override: PerAppOverride? = prefs.getPerAppOverride(app),
         preset: GlassPreset = prefs.activePreset,
         cfg: RenderConfig = prefs.buildRenderConfig(override, preset, showCloneBadge = app.isCloned),
-        clockHands: Boolean = true
+        clockHands: Boolean = true,
+        /** Chỉ widget mới đặt true: ngày trên icon Lịch được cập nhật mỗi nửa đêm. */
+        live: Boolean = false
     ): Bitmap? {
-        val live = override == null || (!override.hasCustomImage && override.catalogKey == null &&
+        val plain = override == null || (!override.hasCustomImage && override.catalogKey == null &&
             override.customTextOrEmoji.isBlank() && override.source == IconSource.AUTO)
-        if ((live && app.isCalendarApp) || override?.catalogKey == "google_calendar") return LiquidIconRenderer.renderCalendar(cfg, size)
-        if (live && app.isClockApp) return LiquidIconRenderer.renderClock(cfg, size, withHands = clockHands)
+        if ((plain && app.isCalendarApp) || override?.catalogKey == "google_calendar") {
+            return if (live) LiquidIconRenderer.renderCalendar(cfg, size) else LiquidIconRenderer.renderCalendarDay(cfg, size, 0)
+        }
+        if (plain && app.isClockApp) return LiquidIconRenderer.renderClock(cfg, size, withHands = clockHands)
         val art = loadArt(context, app, prefs, override)
             ?: if (!cfg.customTextOrEmoji.isNullOrBlank()) blank else return null
         return LiquidIconRenderer.render(art, cfg, size)
@@ -73,5 +76,4 @@ object AppIconPipeline {
 
     private val blank = IconArt(null, false, null, 0xFF7DA7FF.toInt(), 0xFF3B5BF0.toInt(), IconTone.COLOR, false, false, "Chữ / emoji")
 
-    fun fallbackBitmap(size: Int): Bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.TRANSPARENT) }
 }

@@ -65,14 +65,15 @@ object WidgetUpdates {
 
     /** Icon Lịch phải đổi ngày đúng nửa đêm: hệ thống không gửi TIME_TICK hay DATE_CHANGED cho receiver trong manifest. */
     fun scheduleMidnight(context: Context) {
-        if (!hasWidgets(context, GlassIconWidgetProvider::class.java)) return
         val next = Calendar.getInstance().apply {
             add(Calendar.DAY_OF_MONTH, 1)
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 4)
         }
-        val pi = PendingIntent.getBroadcast(context, 17, refreshIntent(context, GlassIconWidgetProvider::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        context.getSystemService(AlarmManager::class.java)?.setAndAllowWhileIdle(AlarmManager.RTC, next.timeInMillis, pi)
+        for (cls in listOf(GlassIconWidgetProvider::class.java, GlassFolderWidgetProvider::class.java)) {
+            if (!hasWidgets(context, cls)) continue
+            val pi = PendingIntent.getBroadcast(context, 17, refreshIntent(context, cls), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            context.getSystemService(AlarmManager::class.java)?.setAndAllowWhileIdle(AlarmManager.RTC, next.timeInMillis, pi)
+        }
     }
 
     private val TOKEN = Any()

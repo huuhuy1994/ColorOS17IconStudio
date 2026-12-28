@@ -90,7 +90,7 @@ object LiquidIconRenderer {
     fun renderCalendar(cfg: RenderConfig, size: Int, date: Calendar = Calendar.getInstance()): Bitmap =
         renderCalendarDay(cfg, size, date.get(Calendar.DAY_OF_MONTH), vietnameseWeekday(date))
 
-    /** [weekday] rỗng cho bộ 31 ảnh ngày của gói icon: launcher chỉ đổi theo ngày, không biết thứ. */
+    /** [dayOfMonth] = 0 vẽ lưới ngày không số, dùng cho ảnh tĩnh để không bao giờ sai ngày. [weekday] rỗng cho bộ 31 ảnh ngày của gói icon: launcher chỉ đổi theo ngày, không biết thứ. */
     fun renderCalendarDay(cfg: RenderConfig, size: Int, dayOfMonth: Int, weekday: String = ""): Bitmap {
         val glass = cfg.preset.style == TileStyle.SLATE || cfg.preset.style == TileStyle.CLEAR
         val look = if (glass) lookForStyle(cfg, Color.WHITE, 0xFFE3EAF5.toInt(), IconTone.LIGHT)
@@ -111,14 +111,23 @@ object LiquidIconRenderer {
                 canvas.drawCircle(r.left + r.width() * 0.33f, bandY, r.width() * 0.046f, dot)
                 canvas.drawCircle(r.left + r.width() * 0.67f, bandY, r.width() * 0.046f, dot)
             }
+            if (dayOfMonth == 0) {
+                val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+                for (row in 0 until 3) for (col in 0 until 4) {
+                    val today = row == 1 && col == 2
+                    dot.color = if (today) header else if (glass) 0xE6FFFFFF.toInt() else 0xFF8494AD.toInt()
+                    canvas.drawCircle(r.left + r.width() * (0.23f + col * 0.18f), r.top + r.height() * (0.455f + row * 0.165f), r.width() * (if (today) 0.064f else 0.040f), dot)
+                }
+                return@draw
+            }
             val day = textPaint(size * 0.44f, if (glass) Color.WHITE else 0xFF223046.toInt())
             if (glass) day.setShadowLayer(size * 0.02f, 0f, size * 0.012f, 0x55000000)
             drawCentered(canvas, dayOfMonth.toString(), f.cx, (bandBottom + r.bottom) / 2f - size * 0.012f, day, r.width() * 0.8f)
         }
     }
 
-    /** Icon Đồng hồ. [withHands] = false khi kim do AnalogClock của widget vẽ và tự chạy. */
-    fun renderClock(cfg: RenderConfig, size: Int, withHands: Boolean = true, time: Calendar = Calendar.getInstance()): Bitmap =
+    /** Icon Đồng hồ: ảnh tĩnh luôn chỉ 10:09. [withHands] = false khi kim do AnalogClock của widget vẽ và tự chạy. */
+    fun renderClock(cfg: RenderConfig, size: Int, withHands: Boolean = true): Bitmap =
         draw(cfg, size, lookForStyle(cfg, 0xFF5B6B86.toInt(), 0xFF1D2738.toInt(), IconTone.DARK)) { canvas, f, look ->
             val radius = size * 0.292f
             shadowOf(canvas, size, cfg, look) { c, p -> c.drawCircle(f.cx, f.cy, radius, p) }
@@ -133,10 +142,8 @@ object LiquidIconRenderer {
                 canvas.drawCircle(f.cx + (cos(a) * radius * 0.82f).toFloat(), f.cy + (sin(a) * radius * 0.82f).toFloat(), rr, tick)
             }
             if (withHands) {
-                val minute = time.get(Calendar.MINUTE)
-                val hour = time.get(Calendar.HOUR) + minute / 60f
-                hand(canvas, f, hour * 30.0, size * 0.155f, size * 0.036f, ink)
-                hand(canvas, f, minute * 6.0, size * 0.225f, size * 0.028f, ink)
+                hand(canvas, f, 10.15 * 30, size * 0.155f, size * 0.036f, ink)
+                hand(canvas, f, 9.0 * 6, size * 0.225f, size * 0.028f, ink)
                 canvas.drawCircle(f.cx, f.cy, size * 0.026f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF6B2C.toInt() })
             }
         }

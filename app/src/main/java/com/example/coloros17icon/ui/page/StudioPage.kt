@@ -233,8 +233,8 @@ class StudioPage(private val host: MainActivity, parent: ViewGroup) : Page {
         val from = when {
             ov?.customTextOrEmoji?.isNotBlank() == true -> "Chữ / emoji"
             ov?.hasCustomImage == true -> "Ảnh của bạn"
-            a.isCalendarApp && ov?.source ?: IconSource.AUTO == IconSource.AUTO && ov?.catalogKey == null -> "Lịch tự đổi ngày"
-            AppIconPipeline.isLiveClock(a, ov) -> "Đồng hồ sống"
+            a.isCalendarApp && ov?.source ?: IconSource.AUTO == IconSource.AUTO && ov?.catalogKey == null -> "Widget tự đổi ngày"
+            AppIconPipeline.isLiveClock(a, ov) -> "Widget có kim chạy"
             AppIconPipeline.catalogEntry(host, a, prefs, ov) != null -> "Icon vẽ sẵn"
             else -> "Logo thật"
         }
