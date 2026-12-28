@@ -23,8 +23,13 @@ def shot(name):
     time.sleep(1.2)
     with open(f"{OUT}/{name}.png", "wb") as f:
         f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
-    subprocess.run(["convert", f"{OUT}/{name}.png", "-resize", "50%", "-quality", "82", f"{OUT}/{name}.jpg"])
-    if os.path.exists(f"{OUT}/{name}.jpg"): os.remove(f"{OUT}/{name}.png")
+    try:
+        from PIL import Image
+        im = Image.open(f"{OUT}/{name}.png").convert("RGB")
+        im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS).save(f"{OUT}/{name}.jpg", quality=86)
+        os.remove(f"{OUT}/{name}.png")
+    except Exception as e:
+        say("shot", name, e)
 
 
 def nodes():
@@ -75,8 +80,9 @@ def main():
     sh(["logcat", "-c"]); sh(["logcat", "-c", "-b", "crash"])
     say(sh(["install", "-r", APK], timeout=300))
     sh("settings put system font_scale 1.0"); sh("cmd uimode night no")
-    sh(f"am start -W -n {PKG}/com.example.coloros17icon.ui.MainActivity"); time.sleep(9)
-    shot("01_pack"); crash("start")
+    say(sh(f"am start -W -n {PKG}/com.example.coloros17icon.ui.MainActivity")); time.sleep(9)
+    crash("start"); shot("01_pack")
+    if any("CRASH" in p for p in problems): return
     scroll(1100); shot("02_pack_grid")
     tap("Máy ảnh"); shot("03_icon_sheet"); sh("input keyevent 4")
     tap("Ứng dụng", True, wait=5); shot("04_apps")
@@ -141,3 +147,4 @@ try:
 except Exception as e:
     import traceback
     say("DRIVER", traceback.format_exc())
+    open(f"{OUT}/logcat.txt", "w").write(sh(["logcat", "-d"])[-400000:])
