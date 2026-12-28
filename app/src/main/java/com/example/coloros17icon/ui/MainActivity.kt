@@ -222,8 +222,9 @@ class MainActivity : AppCompatActivity() {
     private fun openTab(index: Int) {
         val target = index.coerceIn(0, 3)
         if (tab == 1 && target != 1) appsPage.clearSelection()
+        // Android 8 tự chuyển tiêu điểm sang ô nhập đầu tiên của trang mới và cuộn tới đó: giữ tiêu điểm ở khung ngoài.
         currentFocus?.let { f ->
-            f.clearFocus()
+            b.content.requestFocus()
             WindowCompat.getInsetsController(window, f).hide(WindowInsetsCompat.Type.ime())
         }
         tab = target

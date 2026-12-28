@@ -120,7 +120,7 @@ def main():
     tap("Logo thật", True, need=False, wait=2); tap("Tách nét", True, need=False, wait=2); shot("13_override")
     tap("Bỏ tùy chỉnh", need=False)
     scroll(1500); scroll(1500); shot("13b_bottom")
-    tap("Lưu icon vào", wait=4); say("gallery:", sh("ls -la /sdcard/Pictures/ColorOS17Icons"))
+    tap("Lưu icon vào", wait=3); tap("ALLOW", True, need=False, wait=4); say("gallery:", sh("ls -la /sdcard/Pictures/ColorOS17Icons"))
     if "coloros17.png" not in sh("ls /sdcard/Pictures/ColorOS17Icons"): problems.append("không lưu được PNG")
     tab(3); shot("14_more"); scroll(1300); shot("15_more2"); scroll(1500); shot("16_more3")
     tap("Kiểm tra bản mới", wait=6); shot("17_update"); crash("more")
@@ -139,7 +139,7 @@ def main():
         time.sleep(1)
     say("hộp thoại cài sau", round(time.time() - t0), "giây"); time.sleep(2)
     shot("21_install_prompt")
-    tap("Install", True, wait=12); shot("22_apply_sheet"); crash("pack")
+    (tap("Install", True, need=False, wait=12) or tap("INSTALL", True, wait=12)); tap("DONE", True, need=False); shot("22_apply_sheet"); crash("pack")
     path = sh("pm path com.example.coloros17icon.pack").strip()
     say("pack:", path)
     if not path.startswith("package:"):
@@ -151,9 +151,9 @@ def main():
     # Widget: đồng hồ, thư mục, thanh 2x1
     tab(3)
     if tap("Icon 1×1", wait=4):
-        shot("23_pick_widget_app"); tap("Clock", wait=5); shot("24_pin_dialog"); tap("Add to home screen", need=False, wait=5)
-    tab(3); tap("Thanh 2×1", True, wait=5); tap("Add to home screen", need=False, wait=5)
-    tab(3); tap("Thêm thư mục", wait=5); tap("Add to home screen", need=False, wait=5)
+        shot("23_pick_widget_app"); tap("Clock", wait=5); shot("24_pin_dialog"); (tap("Add to home screen", need=False, wait=5) or tap("ADD AUTOMATICALLY", need=False, wait=5))
+    tab(3); tap("Thanh 2×1", True, wait=5); (tap("Add to home screen", need=False, wait=5) or tap("ADD AUTOMATICALLY", need=False, wait=5))
+    tab(3); tap("Thêm thư mục", wait=5); (tap("Add to home screen", need=False, wait=5) or tap("ADD AUTOMATICALLY", need=False, wait=5))
     sh("input keyevent 3"); time.sleep(4); shot("25_home_widgets"); crash("widget")
     sh("input swipe 900 1200 100 1200 200"); time.sleep(3); shot("25b_home_widgets2")
     say("widget:", sh("dumpsys appwidget | grep -A2 -i 'provider=.*coloros17' | head -20"))

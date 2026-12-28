@@ -7,6 +7,8 @@
 
     <com.example.coloros17icon.ui.widget.AuroraFrame
         android:id="@+id/content"
+        android:descendantFocusability="beforeDescendants"
+        android:focusableInTouchMode="true"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
