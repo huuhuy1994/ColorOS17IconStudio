@@ -1,5 +1,6 @@
 """Bộ dựng icon kính ColorOS 17: nền phát sáng, biểu tượng hai lớp kính mờ, viền contour glow."""
 import cv2, numpy as np, resvg_py, base64, os, functools
+import logo
 
 OUT = 288                    # kích thước xuất cho launcher
 SS = 3                       # siêu lấy mẫu
@@ -103,11 +104,17 @@ def finish(out, light=False):
 
 
 def glyph(layers, c1, c2, scale=GLYPH, light=False):
-    """layers: danh sách (kiểu, dữ liệu). P=kính đặc, S=kính mờ, K=khoét, C=khoét kèm khe hở quanh hình, A:#hex=màu, M=mặt nạ sẵn (rgb, mask)."""
+    """layers: danh sách (kiểu, dữ liệu). P=kính đặc, S=kính mờ, K=khoét, C=khoét kèm khe hở quanh hình, A:#hex=màu, M=mặt nạ sẵn (rgb, mask), L=logo gốc (tên, màu) giữ đúng màu."""
     g = np.zeros((S, S, 4), np.float32)
     a, b = hexc(c1), hexc(c2)
     white = np.float32([1, 1, 1])
     for kind, data in layers:
+        if kind == "L":
+            side = int(round((S - 2 * PAD) * scale)) // 2 * 2
+            o = (S - side) // 2
+            rgb, m = logo.art(*data, side)
+            over(g[o:o + side, o:o + side], rgb, m)
+            continue
         if kind == "M":
             rgb, m = data
             side = int(round((S - 2 * PAD) * scale))

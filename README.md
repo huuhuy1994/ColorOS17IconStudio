@@ -4,7 +4,7 @@ Gói icon và xưởng dựng icon kính theo ngôn ngữ thiết kế ColorOS 1
 
 ## Có gì trong ứng dụng
 
-- **616 icon vẽ sẵn**, 3.802 màn hình khởi động của hơn 900 gói ứng dụng, lịch động đủ 31 ngày. Icon ứng dụng thị trường là hình chức năng tự vẽ, không chép logo.
+- **616 icon vẽ sẵn**, 3.802 màn hình khởi động của hơn 900 gói ứng dụng, lịch động đủ 31 ngày. Icon ứng dụng thị trường là hình chức năng tự vẽ, không chép logo. 12 icon thương hiệu dùng tệp logo gốc, nguồn và quy định của từng hãng ghi trong [`tools/iconforge/logos/NGUON.md`](tools/iconforge/logos/NGUON.md); logo là nhãn hiệu của từng hãng.
 - **Gói icon cho cả máy**: dựng icon cho mọi ứng dụng đang cài, đóng thành APK và ký ngay trên máy (`PersonalPackBuilder`). Ứng dụng tải về dùng logo thật lấy từ máy; ứng dụng hệ thống và ứng dụng không đọc được logo dùng icon vẽ sẵn.
 - **Studio** với 6 kiểu kính, 8 thông số tinh chỉnh, tùy chỉnh riêng từng ứng dụng, xem thử so sánh trước và sau.
 - **Widget** icon 1×1 không tem (đồng hồ có kim chạy, lịch tự đổi ngày), thư mục 2×2, thanh 2×1.
