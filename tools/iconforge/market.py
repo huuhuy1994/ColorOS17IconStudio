@@ -313,9 +313,14 @@ add2("honda", "My Honda+", SHOP, "#FF8078", "#BC1420", "vn.co.honda.hondacrm", P
 add2("toyota", "Toyota", SHOP, "#FF8A82", "#B01A20", "com.toyotavn.android com.toyota.oneapp", P(at(RACE, 50, 54, .96)), K(p("M30 30H70L78 46H22Z", 3) + c(22, 62, 6) + c(78, 62, 6) + l("M40 66H60", 6)))
 
 # ================================================================ Ngân hàng: mặt tiền kính + mã viết tắt bằng chữ thường của bộ icon
-def bank(key, label, code, c1, c2, pkgs, size=None, accent=None):
+ROOF = {"tri": p("M50 4L94 27H6Z", 6),
+        "dome": p("M14 28C14 12 30 4 50 4C70 4 86 12 86 28Z", 3),
+        "cols": r(10, 4, 80, 9, 4) + "".join(r(16 + i * 16.500, 16, 8, 13, 2.500) for i in range(5))}
+
+
+def bank(key, label, code, c1, c2, pkgs, size=None, accent=None, roof="tri"):
     size = size or {2: 38, 3: 31, 4: 24.5, 5: 20}[len(code)]
-    lay = [S(p("M50 4L94 27H6Z", 6)), P(r(6, 34, 88, 42, 11)), K(txt(code, size, 50, 55 + size * .36)), P(r(14, 83, 72, 9.5, 4.7))]
+    lay = [S(ROOF[roof]), P(r(6, 34, 88, 42, 11)), K(txt(code, size, 50, 55 + size * .36)), P(r(14, 83, 72, 9.5, 4.7))]
     if accent: lay.append(A(accent, c(50, 19, 5.5)))
     add2(key, label, FIN, c1, c2, pkgs, *lay)
 
@@ -326,26 +331,26 @@ bank("vpbank", "VPBank NEO", "VPB", "#5FDC96", "#07884A", "com.vnpay.vpbankonlin
 bank("tpbank", "TPBank", "TPB", "#C08AF0", "#6A22B4", "com.tpb.mb.gprsandroid", accent="#FFB04A")
 bank("vietinbank", "VietinBank iPay", "iPay", "#64B4F0", "#0A4F94", "com.vietinbank.ipay", accent="#FF6B6B")
 bank("agribank", "Agribank Plus", "Agri", "#E27A72", "#8E1620", "com.vnpay.Agribank3g", accent="#5EE08A")
-bank("sacombank", "Sacombank Pay", "STB", "#6CB6FF", "#0F56C0", "com.sacombank.ewallet src.com.sacombank", accent="#7CF0A0")
+bank("sacombank", "Sacombank Pay", "STB", "#6CB6FF", "#0F56C0", "com.sacombank.ewallet src.com.sacombank", accent="#7CF0A0", roof="dome")
 bank("vib", "MyVIB", "VIB", "#FFA95C", "#E4600A", "com.vib.myvib2")
-bank("hdbank", "HDBank", "HDB", "#FF8A74", "#C2181C", "com.vnpay.hdbank com.hdbank.dihdbank", accent="#FFD24A")
-bank("shb", "SHB SAHA", "SHB", "#FFB45A", "#E06A08", "vn.shb.saha.mbanking ", accent="#5AA9FF")
+bank("hdbank", "HDBank", "HDB", "#FF8A74", "#C2181C", "com.vnpay.hdbank com.hdbank.dihdbank", accent="#FFD24A", roof="dome")
+bank("shb", "SHB SAHA", "SHB", "#FFB45A", "#E06A08", "vn.shb.saha.mbanking ", accent="#5AA9FF", roof="dome")
 bank("msb", "MSB mBank", "MSB", "#FF8A66", "#D43A14", "vn.com.msb.smartBanking com.msb.digibank.retail")
-bank("ocb", "OCB OMNI", "OCB", "#5CD090", "#0A7440", "vn.com.ocb.awe com.ocb.omniextra", accent="#FFD24A")
-bank("seabank", "SeAMobile", "SSB", "#FF7C80", "#B01226", "vn.com.seabank.mb1", accent="#FFFFFF")
-bank("eximbank", "Eximbank EDigi", "EIB", "#5CB0F0", "#0A5AA8", "com.vnpay.EximBankOmni")
-bank("namabank", "Nam A Bank", "NAB", "#7C8CE8", "#2A2F9C", "ops.namabank.com.vn", accent="#FFC04A")
-bank("lpbank", "LPBank", "LPB", "#FFC45C", "#D88404", "vn.com.lpb.lienviet24h", accent="#FF6B5E")
+bank("ocb", "OCB OMNI", "OCB", "#5CD090", "#0A7440", "vn.com.ocb.awe com.ocb.omniextra", roof="cols")
+bank("seabank", "SeAMobile", "SSB", "#FF7C80", "#B01226", "vn.com.seabank.mb1", roof="cols")
+bank("eximbank", "Eximbank EDigi", "EIB", "#5CB0F0", "#0A5AA8", "com.vnpay.EximBankOmni", roof="dome")
+bank("namabank", "Nam A Bank", "NAB", "#7C8CE8", "#2A2F9C", "ops.namabank.com.vn", roof="cols")
+bank("lpbank", "LPBank", "LPB", "#FFC45C", "#D88404", "vn.com.lpb.lienviet24h", roof="cols")
 bank("hsbc", "HSBC Việt Nam", "HSBC", "#FF8580", "#B4121A", "vn.hsbc.hsbcvietnam")
-bank("woori", "WOORI WON", "WON", "#5CBCF5", "#0B6AB8", "vn.com.woori.smart", 28)
-bank("cimb", "OCTO by CIMB", "CIMB", "#FF7874", "#8E0F18", "vn.cimbbank.octo")
+bank("woori", "WOORI WON", "WON", "#5CBCF5", "#0B6AB8", "vn.com.woori.smart", 28, roof="cols")
+bank("cimb", "OCTO by CIMB", "CIMB", "#FF7874", "#8E0F18", "vn.cimbbank.octo", roof="dome")
 bank("stanchart", "Standard Chartered", "SC", "#5CC8E0", "#0A6E9C", "com.sc.mobilebanking.vn", accent="#6CF08C")
-bank("kbank", "K PLUS", "K+", "#5CDC8C", "#0C8A3C", "com.kasikornbank.kplus.vn com.kasikornbank.kplus.biz.vn")
+bank("kbank", "K PLUS", "K+", "#5CDC8C", "#0C8A3C", "com.kasikornbank.kplus.vn com.kasikornbank.kplus.biz.vn", roof="dome")
 add2("cake", "Cake", FIN, "#FF8AC0", "#E0287C", "xyz.be.cake", P(p("M8 52L78 26C88 30 94 40 94 52V84H8Z", 5)), K(l("M8 64H94", 6)), S(c(64, 20, 12)), A("#FFE07A", c(64, 20, 6)))
 add2("timo", "Timo", FIN, "#A07CFF", "#4A20B8", "io.lifestyle.plus", P(at(CARD, 48, 60, .92)), K(at(r(5, 34, 90, 12, 0), 48, 60, .92) + l("M20 74H42", 6)), A("#FFD24A", spark(80, 22, 19)))
 add2("vikki", "Vikki", FIN, "#FF8CA0", "#D41E5C", "com.finx.vikki", S(rot(-12, r(8, 14, 74, 48, 12), 45, 38)), P(r(16, 38, 78, 50, 12)), K(l("M28 74H50", 6) + r(28, 50, 16, 12, 4)))
 add2("liobank", "Liobank", FIN, "#6CE4A0", "#0E8A64", "com.ocb.liobank", P(r(20, 8, 60, 84, 14)), K(r(30, 20, 18, 14, 4) + l("M32 78H52", 6)), S(c(66, 64, 24)), P(c(66, 64, 10)))
-add2("home_credit", "Home Credit", FIN, "#FF8078", "#C8141E", "vn.homecredit.capp vn.kredivo.android", P(HOUSE), K(c(38, 50, 6.5) + c(62, 72, 6.5) + l("M64 48L36 74", 6)))
+add2("home_credit", "Home Credit / Kredivo", FIN, "#FF8078", "#C8141E", "vn.homecredit.capp vn.kredivo.android", P(p("M6 66C16 56 26 56 36 64H56C64 64 64 76 56 76H42M60 70L82 58C90 54 96 62 90 68L62 90H28L6 84Z", 3)), S(c(54, 28, 24)), P(txt("%", 28, 54, 38)))
 add2("vnptmoney", "VNPT Money", FIN, "#66B4FF", "#0E4FD0", "vnptpay.vnptmedia.vnpt.com.vnptpay", P(WALLET), K(r(58, 44, 36, 20, 10)), S(r(60, 47, 34, 14, 7)), P(at(l("M22 70A40 40 0 0 1 78 70", 0.1), 50, 50, .1) + r(16, 10, 56, 8, 4)))
 add2("vetc", "VETC", FIN, "#5CDC90", "#0A8A4C", "vn.com.vetc.app", P(at(CAR, 46, 60, .80)), K(at(CAR_K, 46, 60, .80)), S(l("M64 26A22 22 0 0 1 86 48M64 10A38 38 0 0 1 96 42", 7)))
 add2("finhay", "Finhay", FIN, "#5CE0B8", "#077A62", "vn.finhay.finhay", S(p("M30 60H70L64 94H36Z", 4)), P(l("M50 62V34", 7) + p("M48 38C30 38 20 28 20 12C38 12 48 22 48 38ZM52 30C52 16 62 6 80 6C80 22 70 32 52 30Z", 3)))
@@ -513,3 +518,13 @@ SIM_BODY = p("M24 8H60L84 32V84C84 89 81 92 76 92H24C19 92 16 89 16 84V16C16 11 
 add2("sim_1", "SIM 1", SYS, "#A0B1C7", "#566A86", "", P(SIM_BODY), K(txt("1", 46, 50, 74)))
 add2("sim_2", "SIM 2", SYS, "#8FB0D8", "#3E5F94", "", P(SIM_BODY), K(txt("2", 46, 50, 74)))
 add2("terraria", "Game thám hiểm", FUN, "#7CC8A0", "#2C6C5C", "com.and.games505.TerrariaPaid com.playdigious.deadcells.mobile com.gryphline.endfield.gp com.gryphline.endfield.gp.vn com.kurogame.gplay.punishing.grayraven.en com.hypergryph.arknights com.YoStarEN.Arknights", P(p("M10 44C10 24 24 14 50 14C76 14 90 24 90 44V52H10Z", 3)), S(r(10, 56, 80, 34, 9)), K(l("M30 16V50M70 16V50", 5)), A("#FFD24A", r(42, 46, 16, 20, 5)))
+
+
+def shift(key, dx, dy):
+    """Đưa biểu tượng về giữa khung khi phần phụ (tia sáng, vạch) làm lệch trọng tâm."""
+    label, ct, c1, c2, layers = FN[key]
+    FN[key] = (label, ct, c1, c2, [(k, tr(d, dx, dy)) for k, d in layers])
+
+
+for _k, _x, _y in (("meta_ai", 0, 6), ("bluesky", -1, -7), ("galaxy_play", 0, 6), ("nike_run", 2, -8), ("starrail", -6, 0), ("pvz", 0, 7)):
+    shift(_k, _x, _y)

@@ -13,6 +13,14 @@ def say(*a):
 
 
 def sh(cmd, check=False, timeout=120):
+    try:
+        return sh_(cmd, check, timeout)
+    except subprocess.TimeoutExpired:
+        say("adb treo, thử lại:", cmd); subprocess.run(["adb", "reconnect"], capture_output=True); time.sleep(8)
+        return sh_(cmd, check, timeout)
+
+
+def sh_(cmd, check, timeout):
     r = subprocess.run(["adb"] + (["shell", cmd] if isinstance(cmd, str) else cmd), capture_output=True, timeout=timeout)
     out = (r.stdout + r.stderr).decode("utf8", "replace")
     if check and r.returncode: say("ERR", cmd, out)
@@ -100,14 +108,20 @@ def main():
     say(sh(f"am start -W -n {PKG}/com.example.coloros17icon.ui.MainActivity")); time.sleep(9)
     crash("start"); shot("01_pack")
     if any("CRASH" in p for p in problems): return
-    if tap("Trên máy bạn", True, wait=3): scroll(900); shot("02a_on_device"); sh("input swipe 540 700 540 1900 300"); time.sleep(1.5)
-    if tap("Mạng xã hội", True, wait=3): scroll(900); shot("02b_social"); crash("social"); sh("input swipe 540 700 540 1900 300"); time.sleep(1.5)
-    sh("input swipe 200 1100 1000 1100 200"); time.sleep(1); tap("Tất cả", True, need=False, wait=3)
+    chip = find("Trên máy bạn", True)
+    if chip is None: scroll(500); chip = find("Trên máy bạn", True)
+    if chip is None: problems.append("không thấy chip Trên máy bạn"); return
+    tap("Trên máy bạn", True, wait=3); y = center(find("Trên máy bạn", True))[1]
+    scroll(600); shot("02a_on_device"); tab(0, 3)
+    y = center(find("Trên máy bạn", True) or chip)[1]
+    sh(f"input swipe 950 {y} 150 {y} 400"); time.sleep(1.5)
+    if tap("Tài chính & Công", True, wait=3): scroll(900); shot("02b_finance"); crash("finance"); tab(0, 3)
+    for _ in range(3): sh(f"input swipe 150 {y} 950 {y} 200"); time.sleep(.6)
+    tap("Tất cả", True, wait=3)
     for _ in range(9): sh("input swipe 540 1900 540 300 60"); time.sleep(.5)
     time.sleep(2); shot("02c_end"); crash("fling 616 icon")
-    say("bo nho:", sh(f"dumpsys meminfo {PKG} | grep -E 'TOTAL PSS|Native Heap|Dalvik Heap' | head -4"))
-    tab(1, 4); tab(0, 3)
-    for _ in range(12): sh("input swipe 540 500 540 2000 60"); time.sleep(.3)
+    say("bo nho:", sh(f"dumpsys meminfo {PKG} | grep -E 'TOTAL' | head -2"))
+    tab(0, 4)
     time.sleep(1); scroll(1100); shot("02_pack_grid")
     tap("Máy ảnh"); shot("03_icon_sheet"); sh("input keyevent 4")
     tab(1, 5); shot("04_apps")
