@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.example.coloros17icon.ColorOS17IconStudioTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-29T13:47:26" hostname="runnervmee2he" time="0.487">
+  <properties/>
+  <testcase name="squircleStaysInsideItsBounds" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.064"/>
+  <testcase name="presetIdsAreUniqueAndKeepOldOnes" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.017"/>
+  <testcase name="phoneAndContactsShareAPackageButKeepDifferentIcons" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.022"/>
+  <testcase name="everyMappedIconExistsAndNothingIsMappedTwice" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.163"/>
+  <testcase name="appFilterTextIsWellFormedAndEscaped" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.016"/>
+  <testcase name="knownScreensAndUnknownScreensFindTheRightIcon" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.058"/>
+  <testcase name="weekdayFollowsTheCalendar" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.008"/>
+  <testcase name="updaterComparesVersionsInsteadOfUnrelatedCodes" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.009"/>
+  <testcase name="keyboardBackupMapsOnlyToPresetsThatExist" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.011"/>
+  <testcase name="perAppOverridesSurviveARoundTrip" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.008"/>
+  <testcase name="exportedDrawableNamesNeverCollide" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.015"/>
+  <testcase name="catalogMatchesDrawableListAndAssets" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.039"/>
+  <testcase name="profilesPointingToRemovedPresetsStillOpen" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.015"/>
+  <testcase name="binaryXmlHasConsistentChunks" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.02"/>
+  <testcase name="searchIgnoresVietnameseMarks" classname="com.example.coloros17icon.ColorOS17IconStudioTest" time="0.017"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

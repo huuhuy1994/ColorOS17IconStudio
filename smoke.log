@@ -1,0 +1,124 @@
+cài bản cũ: Performing Streamed Install
+Success
+cài bản mới: Performing Streamed Install
+Success
+Starting: Intent { cmp=com.example.coloros17icon.obsidian/com.example.coloros17icon.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.example.coloros17icon.obsidian/com.example.coloros17icon.ui.MainActivity
+TotalTime: 2028
+WaitTime: 2091
+Complete
+
+bo nho:         TOTAL    70776    61744     2964      240   167472    76195    61533     9659
+           TOTAL PSS:    70776            TOTAL RSS:   167472       TOTAL SWAP PSS:      240
+
+gallery: total 148
+-rwxrwx--- 1 u0_a174 media_rw 146132 2026-12-29 13:53 settings_coloros17.png
+
+hộp thoại cài sau 0 giây
+pack: package:/data/app/~~7-CL4qK3dhuBpgBLXO_wUg==/com.example.coloros17icon.pack-DBPGH8C59ECiiJO3F9Tpyg==/base.apk
+Activity Resolver Table:
+  Non-Data Actions:
+      com.oplus.launcher.ICON_PACK:
+        4bcc6da com.example.coloros17icon.pack/android.app.Activity filter 3f7f33d
+          Action: "com.oplus.launcher.ICON_PACK"
+          Action: "com.oppo.launcher.ICON_PACK"
+          Category: "android.intent.category.DEFAULT"
+      org.adw.launcher.THEMES:
+        4bcc6da com.example.coloros17icon.pack/android.app.Activity filter f93470b
+          Action: "org.adw.launcher.THEMES"
+          Category: "android.intent.category.DEFAULT"
+      com.teslacoilsw.launcher.THEME:
+        4bcc6da com.example.coloros17icon.pack/android.app.Activity filter 3ad48e7
+          Action: "com.teslacoilsw.launcher.THEME"
+          Category: "android.intent.category.DEFAULT"
+      com.gau.go.launcherex.theme:
+        4bcc6da com.example.coloros17icon.pack/android.app.Activity filter af6d801
+          Action: "com.gau.go.launcherex.theme"
+          Category: "android.intent.category.DEFAULT"
+      com.anddoes.launcher.THEME:
+        4bcc6da com.example.coloros17icon.pack/android.app.Activity filter 2b076a6
+          Action: "com.anddoes.launcher.THEME"
+          Category: "android.intent.category.DEFAULT"
+      com.novalauncher.THEME:
+        4bcc6da com.example.coloros17icon.pack/android.app.Activity filter edcc9e8
+          Action: "com.novalauncher.THEME"
+          Category: "android.intent.category.DEFAULT"
+      com.fede.launcher.THEME_ICONPACK:
+        4bcc6da com.example.coloros17icon.pack/android.app.Activity filter 6a89c94
+          Action: "com.fede.launcher.THEME_ICONPACK"
+          Category: "android.intent.category.DEFAULT"
+      com.oppo.launcher.ICON_PACK:
+        4bcc6da com.example.coloros17icon.pack/android.app.Activity filter 3f7f33d
+          Action: "com.oplus.launcher.ICON_PACK"
+          Action: "com.oppo.launcher.ICON_PACK"
+          Category: "android.intent.category.DEFAULT"
+
+Domain verification status:
+
+Key Set Manager:
+  [com.example.coloros17icon.pack]
+      Signing KeySets: 57
+
+Packages:
+  Package [com.example.coloros17icon.pack] (e79a405):
+    appId=10193
+    pkg=Package{aa28c5a com.example.coloros17icon.pack}
+    codePath=/data/app/~~7-CL4qK3dhuBpgBLXO_wUg==/com.example.coloros17icon.pack-DBPGH8C59ECiiJO3F9Tpyg==
+    resourcePath=/data/app/~~7-CL4qK3dhuBpgBLXO_wUg==/com.example.coloros17icon.pack-DBPGH8C59ECiiJO3F9Tpyg==
+    legacyNativeLibraryDir=/data/app/~~7-CL4qK3dhuBpgBLXO_wUg==/com.example.coloros17icon.pack-DBPGH8C59ECiiJO3F9Tpyg==/lib
+    extractNati
+widget:     provider=ProviderId{user:0, app:10192, cmp:ComponentInfo{com.example.coloros17icon.obsidian/com.example.coloros17icon.core.apply.GlassIconWidgetProvider}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@349449d
+    views=android.widget.RemoteViews@7883d12
+--
+    provider=ProviderId{user:0, app:10192, cmp:ComponentInfo{com.example.coloros17icon.obsidian/com.example.coloros17icon.core.apply.GlassSlateWidgetProvider}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@349449d
+    views=android.widget.RemoteViews@589ace3
+--
+    provider=ProviderId{user:0, app:10192, cmp:ComponentInfo{com.example.coloros17icon.obsidian/com.example.coloros17icon.core.apply.GlassFolderWidgetProvider}}
+    host.callbacks=com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@349449d
+    views=android.widget.RemoteViews@8ddf6e0
+
+Settings:
+  min_ready_non_active_jobs_count=5 
+  max_non_active_job_batch_delay_ms=1860000 
+  heavy_use_factor=0.9 
+  moderate_use_factor=0.5 
+  min_linear_backoff_time_ms=10000 
+  min_exp_backoff_time_ms=10000 
+  system_stop_to_failure_ratio=3 
+  conn_congestion_delay_frac=0.5 
+  conn_prefetch_relax_frac=0.5 
+  conn_use_cell_signal_strength=true 
+  conn_update_all_jobs_min_interval_ms=60000 
+  conn_low_signal_strength_relax_frac=0.5 
+  prefetch_force_batch_relax_threshold_ms=3600000 
+  enable_api_quotas=true 
+  aq_schedule_count=250 
+  aq_schedule_window_ms=60000 
+  aq_schedule_throw_exception=true 
+  aq_schedule_return_failure=false 
+  enable_execution_safeguards_udc=true 
+  es_u_timeout_uij_count=2 
+  es_u_timeout_ej_count=5 
+  es_u_timeout_reg_count=3 
+  es_u_timeout_total_count=10 
+  es_u_timeout_window_ms=86400000 
+  es_u_anr_count=3 
+  es_u_anr_window_ms=21600000 
+  runtime_min_guarantee_ms=600000 
+  runtime_min_ej_guarantee_ms=180000 
+  runtime_free_quota_max_limit_ms=1800000 
+  runtime_min_ui_guarantee_ms=21600000 
+  runtime_ui_limit_ms=43200000 
+  runtime_min_ui_data_transfer_guarantee_buffer_factor=1.35 
+  runtime_min_ui_data_transfer_guarantee_ms=21600000 
+  runtime_cum
+anr: head: /data/anr/*: No such file or directory
+
+log: --------- beginning of main
+12-29 13:55:15.165  5591  7874 I IconStudio: Gói cá nhân: 19 icon, 792 KB, 1131 ms
+
+PROBLEMS: không có
