@@ -21,7 +21,9 @@ Giấy phép bên dưới là của **bộ chứa tệp hình**. Logo vẫn là 
 
 Trang đã đọc: meta.com/brand/resources, developers.google.com/youtube, partnermarketinghub.withgoogle.com, cdn.deepseek.com/policies, openai.com/brand, developers.tiktok.com, brand.github.com, help.shopee.com.my.
 
-## Chưa thay
+## Dùng hình tự vẽ, không có logo
+
+Hình nằm trong `DRAWN` của `brands.py`, vẽ theo công dụng của ứng dụng.
 
 | Icon | Vì sao |
 |---|---|
