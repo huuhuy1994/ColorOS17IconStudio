@@ -95,6 +95,7 @@ def crash(where):
 
 
 def main():
+    sh("settings put global hide_error_dialogs 1"); time.sleep(25)  # chờ launcher của máy ảo khởi động xong
     sh(["logcat", "-c"]); sh(["logcat", "-c", "-b", "crash"])
     old = f"{OUT}/old.apk"
     if os.path.exists(old):
@@ -110,7 +111,7 @@ def main():
     if any("CRASH" in p for p in problems): return
     chip = find("Trên máy bạn", True)
     if chip is None: scroll(500); chip = find("Trên máy bạn", True)
-    if chip is None: problems.append("không thấy chip Trên máy bạn"); return
+    if chip is None: problems.append("không thấy chip Trên máy bạn"); say("PROBLEMS:", problems); return
     tap("Trên máy bạn", True, wait=3); y = center(find("Trên máy bạn", True))[1]
     scroll(600); shot("02a_on_device"); tab(0, 3)
     y = center(find("Trên máy bạn", True) or chip)[1]
@@ -118,7 +119,7 @@ def main():
     if tap("Tài chính & Công", True, wait=3): scroll(900); shot("02b_finance"); crash("finance"); tab(0, 3)
     for _ in range(3): sh(f"input swipe 150 {y} 950 {y} 200"); time.sleep(.6)
     tap("Tất cả", True, wait=3)
-    for _ in range(9): sh("input swipe 540 1900 540 300 60"); time.sleep(.5)
+    for _ in range(9): sh("input swipe 540 1500 540 400 120"); time.sleep(.6)
     time.sleep(2); shot("02c_end"); crash("fling 616 icon")
     say("bo nho:", sh(f"dumpsys meminfo {PKG} | grep -E 'TOTAL' | head -2"))
     tab(0, 4)

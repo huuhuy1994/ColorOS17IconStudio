@@ -44,11 +44,11 @@ data class InstalledAppItem(
         private val CALENDARS = setOf(
             "com.google.android.calendar", "com.coloros.calendar", "com.oplus.calendar",
             "com.android.calendar", "com.samsung.android.calendar", "com.oneplus.calendar"
-    )
+        )
         private val CLOCKS = setOf(
             "com.coloros.alarmclock", "com.oplus.alarmclock", "com.google.android.deskclock",
             "com.android.deskclock", "com.oneplus.deskclock", "com.sec.android.app.clockpackage"
-    )
+        )
     }
 }
 
