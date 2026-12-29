@@ -29,16 +29,45 @@ def background(im):
     return out
 
 
-SMOOTH = [1.0]  # độ mượt đường viền, tính theo pixel ảnh gốc
+SMOOTH = [1.0]  # độ mượt đường viền: càng lớn càng tròn góc
+
+
+MEDIAN = [0]    # lọc trung vị trước khi dò biên, dùng cho mảng màu lớn
+
+
+TRACE = [False]  # True: dò biên thành đường cong; False: làm mờ rồi lấy ngưỡng (giữ nét chữ nhỏ)
 
 
 def smooth_up(mask, sharp=2.6):
-    """Phóng to mặt nạ rồi làm nét lại: hết răng cưa, giữ góc."""
+    return trace_up(mask) if TRACE[0] else blur_up(mask, sharp)
+
+
+def blur_up(mask, sharp=2.6):
+    """Phóng to mặt nạ rồi làm nét lại."""
     m = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), .62)
     big = cv2.resize(m, (UP, UP), interpolation=cv2.INTER_CUBIC)
     big = cv2.GaussianBlur(big, (0, 0), SMOOTH[0] * UP / 192)
     k = UP / 192 / sharp
     return np.clip((big - .5) * k * 2.2 + .5, 0, 1)
+
+
+def trace_up(mask):
+    """Dò lại đường biên của ảnh răng cưa 192px thành đường cong rồi vẽ ở độ phân giải cao."""
+    import potrace, resvg_py
+    h, w = mask.shape
+    if MEDIAN[0]: mask = cv2.medianBlur((mask > .5).astype(np.uint8), MEDIAN[0]).astype(np.float32)
+    # potracer coi phần sáng là nền nên phải đảo mặt nạ
+    paths = potrace.Bitmap(mask <= .5).trace(turdsize=3, alphamax=min(1.3, .8 + .2 * SMOOTH[0]), opttolerance=.5)
+    P_ = lambda q: f"{q.x:.3f} {q.y:.3f}"
+    d = ""
+    for c in paths:
+        d += "M" + P_(c.start_point)
+        for g in c.segments:
+            d += f"L{P_(g.c)}L{P_(g.end_point)}" if g.is_corner else f"C{P_(g.c1)} {P_(g.c2)} {P_(g.end_point)}"
+        d += "Z"
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="{UP}" height="{UP}" viewBox="0 0 {w} {h}"><path d="{d}" fill="#fff" fill-rule="evenodd"/></svg>'
+    im = cv2.imdecode(np.frombuffer(bytes(resvg_py.svg_to_bytes(svg_string=svg)), np.uint8), cv2.IMREAD_UNCHANGED)
+    return im[..., 3].astype(np.float32) / 255
 
 
 def crop_norm(masks, pad=0):
@@ -97,7 +126,7 @@ def regions(name, k):
     return masks[0], [(c, mk) for (c, _), mk in zip(out, masks[1:])]
 
 
-def inner_white(name, thr=.5):
+def inner_white(name, thr=.5, body_trace=False):
     """Phần nét trắng nằm trong huy hiệu màu; trả về (huy hiệu, nét trắng, màu huy hiệu)."""
     im = load(name)
     m = solid_mask(im)
@@ -107,8 +136,9 @@ def inner_white(name, thr=.5):
     ref = np.median(rgb[(m > 0) & (sat > np.percentile(sat[m > 0], 55))], 0)
     axis = np.float32([250, 250, 250]) - ref
     t = ((rgb - ref) @ axis / (axis @ axis)).clip(0, 1) * m
-    big = smooth_up(m)
+    big = trace_up(cv2.medianBlur(m.astype(np.uint8), 3).astype(np.float32)) if body_trace else smooth_up(m)
+    if TRACE[0]: return big, smooth_up((t > thr).astype(np.float32)), ref
     tt = cv2.resize(t, (UP, UP), interpolation=cv2.INTER_CUBIC)
     tt = cv2.GaussianBlur(tt, (0, 0), UP / 192 * .5)
-    white = np.clip((tt - thr) * 4.2 + .5, 0, 1)
-    return big, white * big, ref
+    white = np.clip((tt - thr) * 4.2 + .5, 0, 1) * big
+    return big, white, ref

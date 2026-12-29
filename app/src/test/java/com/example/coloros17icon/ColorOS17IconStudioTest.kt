@@ -39,7 +39,7 @@ class ColorOS17IconStudioTest {
     @Test
     fun everyMappedIconExistsAndNothingIsMappedTwice() {
         val rows = items("res/xml/appfilter.xml", "item")
-        assertTrue("Quá ít ánh xạ: ${rows.size}", rows.size >= 185)
+        assertTrue("Quá ít ánh xạ: ${rows.size}", rows.size >= 3500)
         val comps = rows.map { it.getNamedItem("component").nodeValue }
         assertEquals("Ánh xạ trùng", comps.size, comps.toSet().size)
         rows.forEach {
@@ -60,6 +60,28 @@ class ColorOS17IconStudioTest {
         catalog.filterNot { it.key == "google_calendar" }.forEach { assertTrue(it.glyphName, it.glyphName in drawables) }
         assertEquals(File(main, "assets/appfilter.xml").readText(), File(main, "res/xml/appfilter.xml").readText())
         assertEquals(File(main, "assets/drawable.xml").readText(), File(main, "res/xml/drawable.xml").readText())
+    }
+
+    @Test
+    fun knownScreensAndUnknownScreensFindTheRightIcon() {
+        val comps = Regex("component=\"ComponentInfo\\{([^}]+)\\}\" drawable=\"ic_app_([a-z0-9_]+)\"")
+            .findAll(File(main, "res/xml/appfilter.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }
+        val data = IconCatalog.Data(catalog, comps)
+        // Icon mùa lễ và icon thay đổi được trong ứng dụng.
+        assertEquals("green_sm", data.find("com.gsm.customer", "com.gsm.customer.launcher.Christmas")?.key)
+        listOf("Slate", "Emerald", "Crystal").forEach {
+            assertEquals("dialer17", data.find("com.example.coloros17dialer", "com.example.coloros17dialer.Launcher${it}Glass")?.key)
+        }
+        assertEquals("sim_1", data.find("com.android.stk", "com.android.stk.OplusStkLauncherActivity1")?.key)
+        assertEquals("sim_2", data.find("com.android.stk", "com.android.stk.OplusStkLauncherActivity2")?.key)
+        // Tên màn hình chưa từng gặp: khớp theo tên gói.
+        assertEquals("sim_toolkit", data.find("com.android.stk", "com.android.stk.TenLa")?.key)
+        assertEquals("camera", data.find("com.android.gallery3d", "com.android.camera.CameraMoi")?.key)
+        assertEquals("gallery", data.find("com.android.gallery3d", "com.android.gallery3d.app.Moi")?.key)
+        assertEquals("ocb", data.find("vn.com.ocb.awe", "bat.ky.Man")?.key)
+        // Mỗi gói chỉ được nhiều icon khi đã có luật phân biệt.
+        val shared = catalog.flatMap { e -> e.packages.map { it to e.key } }.groupBy({ it.first }, { it.second }).filterValues { it.toSet().size > 1 }
+        shared.values.forEach { ks -> assertTrue("$ks", ks.toSet() in setOf(setOf("phone", "contacts"), setOf("gallery", "camera"), setOf("sim_1", "sim_2", "sim_toolkit"))) }
     }
 
     @Test

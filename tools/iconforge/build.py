@@ -4,6 +4,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np, cv2
 import forge as F
 from catalog import FN
+import market  # nạp thêm icon thị trường
 from brands import BRANDS, brand_layers
 
 HERE = os.path.dirname(os.path.abspath(__file__))

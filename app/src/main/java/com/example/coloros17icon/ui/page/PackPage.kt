@@ -30,6 +30,7 @@ class PackPage(private val host: MainActivity, parent: ViewGroup) : Page {
     private val head = HeaderPackBinding.inflate(LayoutInflater.from(host), parent, false)
     private val catalog = IconCatalog.get(host)
     private var category: String? = null
+    private var onDevice: Set<String> = emptySet()
     private val adapter = AppGridAdapter(head.root, onClick = { open(it.key) })
     override val root: View get() = list
 
@@ -42,7 +43,7 @@ class PackPage(private val host: MainActivity, parent: ViewGroup) : Page {
         list.adapter = adapter
         head.hero.mode = IconPreviewCanvasView.Mode.HOME
         head.search.addTextChangedListener { filter() }
-        Chips<String?>(head.chips) { category = it; filter() }.setup(listOf<String?>(null) + catalog.categories, null) { it ?: "Tất cả" }
+        Chips<String?>(head.chips) { category = it; filter() }.setup(listOf(null, ON_DEVICE) + catalog.categories, null) { it ?: "Tất cả" }
         Squish.attach(head.btnPersonal, 0.97f)
         head.btnPersonal.setOnClickListener { host.buildPersonalPack() }
         head.themeToggle.setOnClickListener { host.cycleTheme() }
@@ -56,14 +57,17 @@ class PackPage(private val host: MainActivity, parent: ViewGroup) : Page {
     private fun filter() {
         val q = InstalledAppsRepository.fold(head.search.text?.toString().orEmpty().trim())
         adapter.submit(catalog.entries
-            .filter { (category == null || it.category == category) && (q.isEmpty() || q in InstalledAppsRepository.fold(it.label) || q in it.key) }
+            .filter { (category == null || it.category == category || (category == ON_DEVICE && it.key in onDevice)) && (q.isEmpty() || q in InstalledAppsRepository.fold(it.label) || q in it.key || it.packages.any { p -> q in p }) }
             .map { e -> GridItem(e.key, e.label) { IconCatalog.bitmap(host, e.drawableName) } })
     }
 
     override fun onAppsChanged() {
         val apps = AppsStore.apps.filterNot { it.isCloned }
         if (apps.isEmpty()) return
-        val covered = apps.count { catalog.find(it.packageName, it.activityName) != null }
+        val found = apps.mapNotNull { catalog.find(it.packageName, it.activityName)?.key }
+        val covered = found.size
+        onDevice = found.toSet()
+        if (category == ON_DEVICE) filter()
         head.coverage.text = "${catalog.entries.size} icon vẽ sẵn, khớp $covered trên ${apps.size} ứng dụng của máy"
         refresh()
     }
@@ -109,4 +113,6 @@ class PackPage(private val host: MainActivity, parent: ViewGroup) : Page {
     override fun scrollToTop() = list.smoothScrollToPosition(0)
     override fun setInsets(top: Int, bottom: Int) = list.setPadding(list.paddingLeft, top, list.paddingRight, bottom)
     override fun release() = adapter.release()
+
+    private companion object { const val ON_DEVICE = "Trên máy bạn" }
 }

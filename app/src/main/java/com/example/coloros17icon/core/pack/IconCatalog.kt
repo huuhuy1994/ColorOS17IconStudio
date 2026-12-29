@@ -38,9 +38,11 @@ object IconCatalog {
             byComponent["$packageName/$activityName"]?.let { return byKey[it] }
             val options = byPackage[packageName] ?: return null
             if (options.size == 1) return options[0]
-            // com.android.contacts chứa cả Điện thoại lẫn Danh bạ: phân biệt theo tên Activity.
+            // Một gói chứa nhiều màn hình (Điện thoại + Danh bạ, Ảnh + Máy ảnh, hai khe SIM): phân biệt theo tên Activity.
             val act = activityName.lowercase()
             val wanted = when {
+                options.any { it.key == "gallery" } -> if ("camera" in act) "camera" else "gallery"
+                options.any { it.key == "sim_toolkit" } -> "sim_toolkit"
                 "dial" in act || "call" in act -> "phone"
                 "people" in act || "contact" in act.substringAfterLast('.') -> "contacts"
                 else -> null

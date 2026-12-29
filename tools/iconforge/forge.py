@@ -32,7 +32,7 @@ def ero(a, px):
     return cv2.erode(a, k)
 
 
-@functools.lru_cache(None)
+@functools.lru_cache(8)
 def raster(svg, scale):
     side = (S - 2 * PAD) * scale
     off = (S - side) / 2

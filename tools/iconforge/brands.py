@@ -48,11 +48,17 @@ BRANDS = {
 
 CUT = {"chrome": 2.6, "google_photos": 1.8, "maps": 1.6, "google_g": 1.5, "mbbank": .9, "playstore": 1.1}  # độ mượt riêng
 
+# hình khối: dò biên thành đường cong; còn lại (chữ, nét mảnh) giữ cách làm mượt cũ
+TRACED = set("youtube spotify telegram google_photos chrome maps drive github claude gemini playstore chatgpt grok perplexity deepseek google_g google_one gmail pinterest vcb yt_studio mbbank photoshop lightroom ps_express adobe_express".split())
+MEDIAN = {"google_photos": 9, "maps": 5, "chrome": 7, "drive": 5, "youtube": 5, "spotify": 5, "telegram": 5}
 
-@functools.lru_cache(None)
+
+@functools.lru_cache(4)
 def brand_layers(key):
     label, cat, c1, c2, kind, how, arg, scale = BRANDS[key]
     X.SMOOTH[0] = arg if how != "cut" else CUT.get(key, 1.2)
+    X.TRACE[0] = key in TRACED
+    X.MEDIAN[0] = MEDIAN.get(key, 0)
     white = (255, 255, 255)
     if how == "cut":
         u, regs = X.regions(key, arg)
@@ -69,7 +75,8 @@ def brand_layers(key):
         _, regs = X.regions(key, 2)
         t = min(regs, key=lambda t: t[1].sum()); layers = [("M", (white, X.crop_norm([t[1]])[0]))]
     else:
-        b, w, _ = X.inner_white(key)
+        b, w, _ = X.inner_white(key, body_trace=how == "invert")
+        if how == "invert": w = w * X.cv2.erode(b, X.np.ones((31, 31), X.np.uint8))  # bỏ vệt sáng sát mép
         layers = ([("M", (white, X.crop_norm([w])[0]))] if how == "inner"
                   else [("M", (white, X.crop_norm([b * (1 - w), b])[0]))])
     return label, cat, c1, c2, kind, layers, scale

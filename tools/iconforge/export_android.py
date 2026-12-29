@@ -6,6 +6,7 @@ import xml.sax.saxutils as sx
 import forge as F
 from shapes import *
 from catalog import FN
+import market  # nạp icon thị trường vào FN
 from brands import BRANDS
 from build import make
 
@@ -66,39 +67,113 @@ EXTRA_PACKAGES = {
     "compass": ["com.coloros.compass2", "com.coloros.compass", "net.oneplus.compass"],
     "theme": ["com.heytap.themestore", "com.nearme.themestore", "com.oplus.themestore"],
     "radio": ["com.caf.fmradio", "com.android.fmradio", "com.coloros.fmradio"],
-    "email": ["com.android.email", "com.coloros.email", "com.microsoft.office.outlook"],
-    "health": ["com.heytap.health", "com.heytap.health.international", "com.google.android.apps.healthdata"],
+    "email": ["com.android.email", "com.coloros.email"],
+    "health": ["com.heytap.health", "com.heytap.health.international"],
     "fitness": ["com.google.android.apps.fitness"],
     "store": ["com.oppo.store", "com.heytap.store", "com.oneplus.store"],
     "security": ["com.coloros.securepay", "com.oplus.safecenter", "com.coloros.safecenter"],
-    "lightning_ai": ["com.oplus.aiunit", "com.microsoft.copilot"],
-    "clock": ["com.oplus.alarmclock", "com.google.android.deskclock", "com.android.deskclock", "com.oneplus.deskclock"],
+    "lightning_ai": ["com.oplus.aiunit"],
+    "clock": ["com.oplus.alarmclock", "com.android.deskclock", "com.oneplus.deskclock"],
     "calculator": ["com.oneplus.calculator", "com.google.android.calculator", "com.android.calculator2"],
     "camera": ["com.oppo.camera", "com.android.camera", "com.android.camera2"], "gallery": ["com.oneplus.gallery", "com.oppo.gallery3d"],
     "weather": ["net.oneplus.weather", "com.coloros.weather.service"], "files": ["com.oneplus.filemanager"],
-    "messages": ["com.google.android.apps.messaging", "com.oneplus.mms"],
+    "messages": ["com.oneplus.mms"],
     "recorder": ["com.oneplus.soundrecorder"], "browser": ["com.android.browser", "com.coloros.browser"],
-    "android_files": ["com.google.android.documentsui", "com.google.android.apps.nbu.files"],
-    "oplus_docs": ["com.google.android.apps.docs.editors.docs"], "sotay_ai": ["com.google.android.keep"],
+    "android_files": ["com.google.android.documentsui"],
 }
+
+# Ứng dụng hệ thống của các hãng khác, để gói dùng được trên mọi máy Android
+SYSTEM_PACKAGES = {k: v.split() for k, v in {
+    "phone": "com.samsung.android.dialer com.android.dialer com.oneplus.dialer com.oplus.dialer com.motorola.dialer",
+    "contacts": "com.samsung.android.app.contacts com.samsung.android.contacts com.oneplus.contacts com.huawei.contacts com.hihonor.contacts",
+    "messages": "com.samsung.android.messaging com.android.mms com.transsion.smartmessage",
+    "camera": "com.sec.android.app.camera com.huawei.camera com.hihonor.camera com.oplus.camera com.oneplus.camera com.asus.camera com.lge.camera com.nothing.camera com.motorola.camera3 com.motorola.camera5 com.transsion.camera",
+    "gallery": "com.sec.android.gallery3d com.miui.gallery com.huawei.photos com.hihonor.photos com.android.gallery3d com.asus.gallery com.nothing.gallery com.motorola.cn.gallery",
+    "clock": "com.sec.android.app.clockpackage com.huawei.deskclock com.hihonor.deskclock com.android.BBKClock com.transsion.deskclock com.asus.deskclock com.lge.clock com.miui.deskclock",
+    "calculator": "com.sec.android.app.popupcalculator com.miui.calculator com.huawei.calculator com.hihonor.calculator com.vivo.calculator com.android.bbkcalculator com.transsion.calculator com.asus.calculator",
+    "calendar": "com.samsung.android.calendar com.xiaomi.calendar com.huawei.calendar com.hihonor.calendar com.bbk.calendar com.transsion.calendar com.asus.calendar com.oneplus.calendar",
+    "notes": "com.samsung.android.app.notes com.miui.notes com.huawei.notepad com.hihonor.notepad com.android.notes com.android.notepads com.transsion.notebook",
+    "files": "com.sec.android.app.myfiles com.mi.android.globalFileexplorer com.android.fileexplorer com.huawei.filemanager com.hihonor.filemanager com.android.filemanager com.transsion.filemanagerx com.asus.filemanager",
+    "weather": "com.sec.android.daemonapp com.miui.weather2 com.huawei.android.totemweather com.hihonor.android.totemweather com.transsion.weathers com.nothing.weather com.vivo.weather",
+    "browser": "com.huawei.browser com.vivo.browser com.heytap.browser com.mi.globalbrowser",
+    "recorder": "com.sec.android.app.voicenote com.android.soundrecorder com.huawei.soundrecorder com.hihonor.soundrecorder com.android.bbksoundrecorder com.nothing.soundrecorder com.motorola.audiorecorder",
+    "music": "com.sec.android.app.music com.miui.player com.huawei.music com.hihonor.hnmusicplayer com.android.music com.android.bbkmusic",
+    "video": "com.samsung.android.video com.miui.videoplayer com.miui.video com.android.VideoPlayer",
+    "compass": "com.miui.compass com.huawei.compass com.hihonor.compass com.vivo.compass com.transsion.compass",
+    "theme": "com.samsung.android.themestore com.miui.themestore com.android.thememanager com.huawei.android.thememanager",
+    "appmarket": "com.sec.android.app.samsungapps com.xiaomi.market com.hihonor.appmarket com.vivo.appstore",
+    "email": "com.samsung.android.email.provider com.huawei.email com.hihonor.email com.motorola.email",
+    "phonemanager": "com.samsung.android.lool com.miui.securitycenter com.huawei.systemmanager com.hihonor.systemmanager com.iqoo.secure com.oplus.phonemanager",
+}.items()}
+
+# Tên màn hình khởi động lấy từ các bảng appfilter công khai (Lawnicons, Arcticons, Delta)
+KNOWN = json.load(open(os.path.join(HERE, "components.json"), encoding="utf8"))
+# Tên màn hình lấy từ chính máy và mã nguồn của chủ dự án
+OWN = [("com.example.coloros17dialer/com.example.coloros17dialer.LauncherSlateGlass", "dialer17"),
+       ("com.example.coloros17dialer/com.example.coloros17dialer.LauncherEmeraldGlass", "dialer17"),
+       ("com.example.coloros17dialer/com.example.coloros17dialer.LauncherCrystalGlass", "dialer17"),
+       ("com.linguaflow.app/com.linguaflow.app.MainAliasFresh", "linguaflow_kids"),
+       ("com.linguaflow.app/com.linguaflow.app.MainAliasCeramic", "linguaflow_kids"),
+       ("com.linguaflow.app/com.linguaflow.app.MainAliasSlate", "linguaflow_kids"),
+       ("com.soluna.weather/com.soluna.weather.LauncherDark", "soluna"),
+       ("com.soluna.weather/com.soluna.weather.LauncherFrosted", "soluna"),
+       ("com.google.android.apps.tachyon/com.google.android.apps.tachyon.MainActivity", "gg_meet"),
+       ("vn.nct.flow/vn.nct.flow.AppIcon_astrolabe", "nct_flow"),
+       ("ai.opencode.mobilecode/ai.opencode.app.MainActivity", "opencode"),
+       ("com.twitter.android/com.x.android.main.MainActivity", "x_social"),
+       ("com.ss.android.ugc.aweme/com.ss.android.ugc.aweme.splash.SplashActivity", "douyin"),
+       ("com.gsm.customer/com.gsm.customer.launcher.Christmas", "green_sm")]
+
+# Đè lên bảng cũ: hai khe SIM có số riêng
+OVERRIDE = {"com.android.stk/com.android.stk.OplusStkLauncherActivity1": "sim_1",
+            "com.android.stk/com.android.stk.OplusStkLauncherActivity2": "sim_2"}
+
+
+def pick(comp, key):
+    """Một số máy gộp Điện thoại và Danh bạ vào cùng một gói: chọn icon theo tên màn hình."""
+    last = comp.split("/")[1].lower().rsplit(".", 1)[-1]
+    if key in ("phone", "contacts"):
+        if "dialtactscontacts" in last and not re.search(r"dialpad|recent", last): return "contacts"
+        return "phone" if re.search(r"dial|call|phone", last) else "contacts" if re.search(r"people|contact", last) else key
+    if key == "gallery" and "camera" in last: return "camera"
+    return key
 
 
 def mapping():
     src = os.path.join(HERE, "legacy", "appfilter.xml")
     comps = re.findall(r'component="ComponentInfo\{([^}]+)\}" drawable="ic_app_([a-z0-9_]+)"', open(src, encoding="utf8").read())
     seen, out = set(), []
+    # ứng dụng Google có icon riêng, không dùng chung với ứng dụng hệ thống
+    split = {p: k for k in ("gg_contacts", "gg_phone", "gg_messages", "gg_clock") for p in market.PK[k]}
+    comps = [(comp, split.get(comp.split("/")[0], key)) for comp, key in comps]
     for comp, key in comps:
         if comp not in seen:
             seen.add(comp); out.append((comp, key))
     for comp, key in [("com.coloros.calendar/com.android.calendar.AllInOneActivity", "calendar"),
                       ("com.coloros.note/com.nearme.note.main.MainActivity", "notes"),
                       ("com.heytap.themestore/com.nearme.themespace.activities.ThemeActivity", "theme"),
-                      ("com.google.android.deskclock/com.android.deskclock.DeskClock", "clock"),
                       ("com.google.android.calculator/com.android.calculator2.Calculator", "calculator"),
-                      ("com.google.android.apps.messaging/com.google.android.apps.messaging.ui.ConversationListActivity", "messages"),
                       ("com.google.android.apps.fitness/com.google.android.apps.fitness.welcome.WelcomeActivity", "fitness")]:
         if comp not in seen: seen.add(comp); out.append((comp, key))
-    return out
+    for comp, key in OWN:
+        if comp not in seen: seen.add(comp); out.append((comp, key))
+    # mọi tên màn hình đã biết của các gói chỉ ứng với một icon (gồm cả icon mùa lễ, bản cũ, bản mới)
+    owner = {}
+    for comp, key in out: owner.setdefault(comp.split("/")[0], set()).add(key)
+    for src in (EXTRA_PACKAGES, SYSTEM_PACKAGES, market.PK):
+        for key, pkgs in src.items():
+            for p in pkgs: owner.setdefault(p, set()).add(key)
+    for p, ks in owner.items():
+        if ks == {"phone", "contacts"}: ks = {"contacts"}
+        if len(ks) != 1: continue
+        for a in KNOWN.get(p, []):
+            comp, key = f"{p}/{a}", next(iter(ks))
+            if comp not in seen: seen.add(comp); out.append((comp, pick(comp, key)))
+    return [(comp, OVERRIDE.get(comp, key)) for comp, key in out]
+
+
+def packages_of(key):
+    return EXTRA_PACKAGES.get(key, []) + SYSTEM_PACKAGES.get(key, []) + market.PK.get(key, [])
 
 
 def write_xml():
@@ -118,7 +193,7 @@ def write_xml():
     cats = {}
     info = {k: (v[0], v[1]) for k, v in FN.items()} | {k: (v[0], v[1]) for k, v in BRANDS.items()}
     for k in keys: cats.setdefault(info[k][1], []).append(k)
-    D = ['<?xml version="1.0" encoding="utf-8"?>', "<resources>", "    <version>40</version>"]
+    D = ['<?xml version="1.0" encoding="utf-8"?>', "<resources>", "    <version>41</version>"]
     for cat, ks in cats.items():
         D.append(f'    <category title="{sx.escape(cat)}" />')
         D += [f'    <item drawable="ic_app_{k}" />' for k in ks]
@@ -138,7 +213,7 @@ def write_xml():
     for k in keys:
         if k in FN: label, ct, c1, c2, _ = FN[k]; tone = "light" if k == "google_calendar" else "color"
         else: label, ct, c1, c2, tone = BRANDS[k][:5]
-        pk = sorted(set(bypkg.get(k, []) + EXTRA_PACKAGES.get(k, [])))
+        pk = sorted(set(bypkg.get(k, []) + packages_of(k)))
         cat.append(dict(k=k, n=label, c=ct, a=c1, b=c2, t=tone, brand=k in BRANDS, pk=pk))
     json.dump(cat, open(os.path.join(MAIN, "assets/catalog.json"), "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
     return len(maps), len(keys)
