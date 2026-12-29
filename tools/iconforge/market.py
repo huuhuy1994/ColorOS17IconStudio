@@ -313,40 +313,60 @@ add2("tesla", "Tesla", SHOP, "#FF8580", "#B8121C", "com.teslamotors.tesla", P(at
 add2("honda", "My Honda+", SHOP, "#FF8078", "#BC1420", "vn.co.honda.hondacrm", P(ring(22, 68, 16, 8) + ring(78, 68, 16, 8) + l("M22 68L40 42H64L78 68M56 42L50 68H30M62 28H74L66 44", 7)), S(r(28, 32, 28, 10, 5)))
 add2("toyota", "Toyota", SHOP, "#FF8A82", "#B01A20", "com.toyotavn.android com.toyota.oneapp", P(at(RACE, 50, 54, .96)), K(p("M30 30H70L78 46H22Z", 3) + c(22, 62, 6) + c(78, 62, 6) + l("M40 66H60", 6)))
 
-# ================================================================ Ngân hàng: mặt tiền kính + mã viết tắt bằng chữ thường của bộ icon
-ROOF = {"tri": p("M50 4L94 27H6Z", 6),
-        "dome": p("M14 28C14 12 30 4 50 4C70 4 86 12 86 28Z", 3),
-        "cols": r(10, 4, 80, 9, 4) + "".join(r(16 + i * 16.500, 16, 8, 13, 2.500) for i in range(5))}
+# ================================================================ Ngân hàng: mỗi nơi một hình riêng gợi từ tên hoặc nghề, dưới là tên ngắn bằng chữ của bộ icon
+GOLD = "#FFD24A"
 
 
-def bank(key, label, code, c1, c2, pkgs, size=None, accent=None, roof="tri"):
-    size = size or {2: 38, 3: 31, 4: 24.5, 5: 20}[len(code)]
-    lay = [S(ROOF[roof]), P(r(6, 34, 88, 42, 11)), K(txt(code, size, 50, 55 + size * .36)), P(r(14, 83, 72, 9.5, 4.7))]
-    if accent: lay.append(A(accent, c(50, 19, 5.5)))
-    add2(key, label, FIN, c1, c2, pkgs, *lay)
+def bank(key, label, name, size, c1, c2, pkgs, *pic):
+    """pic nằm trong nửa trên (y từ 0 đến 62); name đặt dưới, không theo kiểu chữ của hãng."""
+    add2(key, label, FIN, c1, c2, pkgs, *pic, P(txt(name, size, 50, 97)))
 
 
-bank("techcombank", "Techcombank", "TCB", "#FF7F7C", "#C4121E", "vn.com.techcombank.bb.app")
-bank("acb", "ACB ONE", "ACB", "#66B0FF", "#1450C8", "mobile.acb.com.vn")
-bank("vpbank", "VPBank NEO", "VPB", "#5FDC96", "#07884A", "com.vnpay.vpbankonline")
-bank("tpbank", "TPBank", "TPB", "#C08AF0", "#6A22B4", "com.tpb.mb.gprsandroid", accent="#FFB04A")
-bank("vietinbank", "VietinBank iPay", "iPay", "#64B4F0", "#0A4F94", "com.vietinbank.ipay", accent="#FF6B6B")
-bank("agribank", "Agribank Plus", "Agri", "#E27A72", "#8E1620", "com.vnpay.Agribank3g", accent="#5EE08A")
-bank("sacombank", "Sacombank Pay", "STB", "#6CB6FF", "#0F56C0", "com.sacombank.ewallet src.com.sacombank", accent="#7CF0A0", roof="dome")
-bank("vib", "MyVIB", "VIB", "#FFA95C", "#E4600A", "com.vib.myvib2")
-bank("hdbank", "HDBank", "HDB", "#FF8A74", "#C2181C", "com.vnpay.hdbank com.hdbank.dihdbank", accent="#FFD24A", roof="dome")
-bank("shb", "SHB SAHA", "SHB", "#FFB45A", "#E06A08", "vn.shb.saha.mbanking ", accent="#5AA9FF", roof="dome")
-bank("msb", "MSB mBank", "MSB", "#FF8A66", "#D43A14", "vn.com.msb.smartBanking com.msb.digibank.retail")
-bank("ocb", "OCB OMNI", "OCB", "#5CD090", "#0A7440", "vn.com.ocb.awe com.ocb.omniextra", roof="cols")
-bank("seabank", "SeAMobile", "SSB", "#FF7C80", "#B01226", "vn.com.seabank.mb1", roof="cols")
-bank("eximbank", "Eximbank EDigi", "EIB", "#5CB0F0", "#0A5AA8", "com.vnpay.EximBankOmni", roof="dome")
-bank("namabank", "Nam A Bank", "NAB", "#7C8CE8", "#2A2F9C", "ops.namabank.com.vn", roof="cols")
-bank("lpbank", "LPBank", "LPB", "#FFC45C", "#D88404", "vn.com.lpb.lienviet24h", roof="cols")
-bank("hsbc", "HSBC Việt Nam", "HSBC", "#FF8580", "#B4121A", "vn.hsbc.hsbcvietnam")
-bank("woori", "WOORI WON", "WON", "#5CBCF5", "#0B6AB8", "vn.com.woori.smart", 28, roof="cols")
-bank("cimb", "OCTO by CIMB", "CIMB", "#FF7874", "#8E0F18", "vn.cimbbank.octo", roof="dome")
-bank("stanchart", "Standard Chartered", "SC", "#5CC8E0", "#0A6E9C", "com.sc.mobilebanking.vn", accent="#6CF08C")
-bank("kbank", "K PLUS", "K+", "#5CDC8C", "#0C8A3C", "com.kasikornbank.kplus.vn com.kasikornbank.kplus.biz.vn", roof="dome")
+def stack(x, n): return "".join(r(x, 53 - i * 12, 25, 9.5, 4) for i in range(n))
+
+
+# Techcombank: con chip (Tech)
+bank("techcombank", "Techcombank", "TCB", 36, "#FF7470", "#CC1019", "vn.com.techcombank.bb.app", P(r(27, 8, 46, 46, 9) + l("M38 2V60M50 2V60M62 2V60M21 19H79M21 31H79M21 43H79", 6)), K(r(38, 19, 24, 24, 5)), S(r(40.5, 21.5, 19, 19, 3.5)))
+# ACB ONE: huy chương số một
+bank("acb", "ACB ONE", "ACB", 36, "#58A6FF", "#1246C4", "mobile.acb.com.vn", S(p("M24 0H42L58 28H40ZM76 0H58L42 28H60Z", 3)), C(c(50, 40, 22)), P(c(50, 40, 22)), K(l("M43 34L52 28V52", 7)))
+# VPBank (Việt Nam Thịnh Vượng): chồng xu cao dần
+bank("vpbank", "VPBank NEO", "VPB", 36, "#4FE0A0", "#04804E", "com.vnpay.vpbankonline", S(stack(8, 2)), P(stack(37.5, 3) + stack(67, 5)))
+# TPBank (Tiên Phong): tên lửa
+bank("tpbank", "TPBank", "TPB", 36, "#BE86F5", "#5F1FB0", "com.tpb.mb.gprsandroid", S(rot(42, p("M36 24L20 44V54L38 46ZM64 24L80 44V54L62 46Z", 3), 50, 31)), P(rot(42, p("M50 -8C64 4 67 24 63 46H37C33 24 36 4 50 -8Z", 3), 50, 31)), K(rot(42, c(50, 18, 7), 50, 31)), A("#FFAE3C", rot(42, p("M42 53H58L50 72Z", 4), 50, 31)))
+# VietinBank (Công Thương): nhà máy
+bank("vietinbank", "VietinBank iPay", "Vietin", 30, "#5AAEF0", "#0A4A92", "com.vietinbank.ipay", S(c(60, 6, 5) + c(48, 2, 3.5)), P(p("M6 60V34L27 20V34L48 20V34H64L67 6H80L83 34H94V60Z", 3)), K("".join(r(x, 42, 11, 9, 2) for x in (16, 35, 54, 73))), A("#FF6464", r(66, 8, 15, 7, 2)))
+# Agribank (Nông nghiệp): máy kéo
+bank("agribank", "Agribank Plus", "Agri", 35, "#D8665E", "#7E1420", "com.vnpay.Agribank3g", S(r(46, 2, 32, 28, 6)), P(p("M8 24H44L48 30H82V46H8Z", 4) + l("M20 22V8M44 3H80", 6)), C(c(68, 42, 20) + c(22, 50, 12)), P(c(68, 42, 20) + c(22, 50, 12)), K(c(68, 42, 11) + c(22, 50, 5)), A("#6FE08A", c(68, 42, 8)))
+# Sacombank (Sài Gòn): cổng chợ Bến Thành
+bank("sacombank", "Sacombank Pay", "Sacom", 28, "#4E9BF2", "#0B3A94", "com.sacombank.ewallet src.com.sacombank", S(p("M2 60V42L12 32H34V60ZM98 60V42L88 32H66V60Z", 3)), C(p("M34 60V16H66V60Z", 3)), P(p("M34 60V18H66V60Z", 3) + p("M29 18L40 3H60L71 18Z", 4)), K(p("M42 62V50C42 40 58 40 58 50V62Z") + c(50, 28, 8.5)), A(GOLD, c(50, 28, 6.5)))
+# VIB: thẻ tín dụng
+bank("vib", "MyVIB", "VIB", 36, "#FFB05A", "#E65A06", "com.vib.myvib2", S(rot(-14, r(12, 6, 68, 44, 9), 46, 28)), C(rot(6, r(20, 14, 70, 46, 9), 55, 37)), P(rot(6, r(20, 14, 70, 46, 9), 55, 37)), K(rot(6, r(20, 24, 70, 9) + r(28, 42, 16, 10, 3), 55, 37)))
+# HDBank (Phát triển TP.HCM): nhà cao tầng
+bank("hdbank", "HDBank", "HDB", 36, "#FFA62E", "#D0121A", "com.vnpay.hdbank com.hdbank.dihdbank", S(r(5, 24, 30, 37, 4) + r(65, 14, 30, 47, 4)), C(r(33, 6, 34, 55, 5)), P(r(33, 6, 34, 55, 5) + l("M50 6V-2", 5)), A("#FFC93C", "".join(r(40 + j * 12, 14 + i * 12, 8, 7, 1.5) for i in range(3) for j in range(2))), K(r(44, 50, 12, 12, 2)))
+# SHB (Sài Gòn - Hà Nội): cây cầu nối hai đầu
+bank("shb", "SHB SAHA", "SHB", 36, "#41599A", "#121D45", "vn.shb.saha.mbanking ", A("#FF9A3D", l("M2 46H98M29 2V60M71 2V60", 7.5)), P("".join(l(f"M{a} 5L{b} {y}", 3) for a, bs in ((29, ((6, 42), (16, 42), (42, 42), (50, 40))), (71, ((94, 42), (84, 42), (58, 42), (50, 40)))) for b, y in bs)))
+# MSB (Hàng Hải): mỏ neo
+bank("msb", "MSB mBank", "MSB", 36, "#FF8A5C", "#D8340E", "vn.com.msb.smartBanking com.msb.digibank.retail", S(l("M2 52C10 44 18 44 26 52C34 60 42 60 50 52C58 44 66 44 74 52C82 60 90 60 98 52", 8)), C(l("M50 14V60M36 23H64M20 36C22 52 34 60 50 60C66 60 78 52 80 36", 8)), P(ring(50, 7, 6, 5.5) + l("M50 14V60M36 23H64M20 38C22 52 34 60 50 60C66 60 78 52 80 38", 8) + p("M12 42L20 28L30 41ZM88 42L80 28L70 41Z", 3)))
+# OCB (Phương Đông): mặt trời mọc
+bank("ocb", "OCB OMNI", "OCB", 36, "#8FDC5C", "#127A34", "vn.com.ocb.awe com.ocb.omniextra", A(GOLD, p("M24 44A26 26 0 0 1 76 44Z", 3)), P("".join(rot(a, l("M50 10V2", 6.5), 50, 44) for a in (-72, -36, 0, 36, 72)) + l("M8 50H92", 6.5)), S(l("M26 61H74", 6)))
+# SeABank (Đông Nam Á): cây dừa
+bank("seabank", "SeAMobile", "SeA", 37, "#F0525C", "#5C0A16", "vn.com.seabank.mb1", S(p("M10 62C18 48 82 48 90 62Z", 4)), P(l("M52 24C48 36 46 46 46 58", 7.5) + p("M52 22C56 6 76 2 88 14C76 12 62 16 52 22ZM52 22C72 18 86 28 86 42C76 30 64 24 52 22ZM52 22C46 6 28 2 14 12C28 12 42 16 52 22ZM52 22C34 18 20 26 18 40C28 30 40 24 52 22Z", 4)), A("#FFC93C", c(47, 29, 4.5) + c(57, 30, 4.5)))
+# Eximbank (Xuất Nhập Khẩu): tàu chở công-ten-nơ
+bank("eximbank", "Eximbank EDigi", "Exim", 33, "#3FC0E8", "#0A5C98", "com.vnpay.EximBankOmni", S(r(12, 20, 20, 16, 3) + r(34, 4, 20, 14, 3)), P(r(12, 4, 20, 14, 3) + r(34, 20, 20, 16, 3)), A("#FFB23C", r(56, 20, 16, 16, 3)), P(r(76, 2, 14, 36, 3)), K(r(79, 8, 8, 6, 1.5)), P(p("M4 42H96L84 60H16Z", 4)))
+# Nam A Bank: la bàn (kim chỉ nam)
+bank("namabank", "Nam A Bank", "Nam A", 28, "#7E88F0", "#262A92", "ops.namabank.com.vn", P(c(50, 31, 31)), K(c(50, 31, 25)), S(c(50, 31, 22)), A("#FF7A4D", rot(32, p("M41 31H59L50 53Z", 2), 50, 31)), P(rot(32, p("M41 31H59L50 9Z", 2), 50, 31)), K(c(50, 31, 3.5)))
+# LPBank (Lộc Phát): túi tiền
+bank("lpbank", "LPBank", "LPB", 36, "#F2B548", "#A35A02", "vn.com.lpb.lienviet24h", P(p("M36 20C20 30 12 42 12 51C12 59 18 61 28 61H72C82 61 88 59 88 51C88 42 80 30 64 20ZM36 11L30 0L42 3L50 0L58 3L70 0L64 11Z", 3)), K(l("M42 49C48 54 60 51 58 45C56 40 44 42 43 36C42 30 53 28 58 33M50 26V56", 5)), S(r(31, 11, 38, 9, 4)))
+# HSBC: quả địa cầu để bàn
+bank("hsbc", "HSBC Việt Nam", "HSBC", 31, "#FF6B66", "#A80C14", "vn.hsbc.hsbcvietnam", P(l("M71 -1A33 33 0 1 1 24 45", 6) + l("M50 57V59M36 61H64", 6.5)), C(c(48, 24, 20)), P(c(48, 24, 20)), K(l("M48 4V44M28 24H68M48 4C35 14 35 34 48 44M48 4C61 14 61 34 48 44", 3.6)))
+# WOORI WON: tờ tiền won
+bank("woori", "WOORI WON", "Woori", 28, "#7CD0FA", "#1476C8", "vn.com.woori.smart", S(r(20, 2, 76, 42, 8)), C(r(4, 16, 78, 44, 8)), P(r(4, 16, 78, 44, 8)), K(l("M28 28L35 50L43 32L51 50L58 28M24 38H62", 5) + c(13, 38, 3.4) + c(73, 38, 3.4)))
+# CIMB: bàn tính
+bank("cimb", "OCTO by CIMB", "CIMB", 32, "#B8283A", "#4E0812", "vn.cimbbank.octo", P(r(3, 1, 94, 60, 11)), K(r(12, 10, 76, 42, 4)), P(l("M27 10V52M50 10V52M73 10V52", 3.4) + l("M12 24H88", 4)), A(GOLD, el(27, 17, 8.5, 4.8) + el(73, 17, 8.5, 4.8)), P("".join(el(x, y, 8.5, 4.8) for x, y in ((27, 36), (27, 46), (50, 17), (50, 30), (50, 46), (73, 30), (73, 40)))))
+# Standard Chartered: tờ chứng thư có dấu
+bank("stanchart", "Standard Chartered", "SC", 38, "#4ADBC8", "#0A6A86", "com.sc.mobilebanking.vn", P(p("M22 8H74V50H22Z", 3)), K(l("M34 20H62M34 31H54", 5)), S(r(12, 0, 72, 11, 5.5) + r(12, 49, 72, 11, 5.5)), C(c(74, 38, 12)), A("#8CF08A", c(74, 38, 12) + p("M67 46L64 62L74 56L84 62L81 46Z", 2)))
+# K PLUS (Kasikorn nghĩa là nhà nông): bình tưới
+bank("kbank", "K PLUS", "KBank", 28, "#35C98A", "#04584A", "com.kasikornbank.kplus.vn com.kasikornbank.kplus.biz.vn", P(p("M34 20H74L78 60H30Z", 5) + l("M32 44L12 18", 8) + l("M4 22L18 11", 7)), S(l("M42 18C44 -2 74 -2 80 22C82 34 78 42 76 46", 7)), K(l("M42 34H66", 5)))
 add2("cake", "Cake", FIN, "#FF8AC0", "#E0287C", "xyz.be.cake", P(p("M8 52L78 26C88 30 94 40 94 52V84H8Z", 5)), K(l("M8 64H94", 6)), S(c(64, 20, 12)), A("#FFE07A", c(64, 20, 6)))
 add2("timo", "Timo", FIN, "#A07CFF", "#4A20B8", "io.lifestyle.plus", P(at(CARD, 48, 60, .92)), K(at(r(5, 34, 90, 12, 0), 48, 60, .92) + l("M20 74H42", 6)), A("#FFD24A", spark(80, 22, 19)))
 add2("vikki", "Vikki", FIN, "#FF8CA0", "#D41E5C", "com.finx.vikki", S(rot(-12, r(8, 14, 74, 48, 12), 45, 38)), P(r(16, 38, 78, 50, 12)), K(l("M28 74H50", 6) + r(28, 50, 16, 12, 4)))
