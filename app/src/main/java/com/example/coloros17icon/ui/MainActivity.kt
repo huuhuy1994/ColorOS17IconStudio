@@ -259,7 +259,7 @@ class MainActivity : AppCompatActivity() {
         val apps = AppsStore.apps
         if (apps.isEmpty()) return
         preview {
-            val rank = apps.filterNot { it.isCloned }.sortedBy { a -> FAVORITES.indexOfFirst { it in a.packageName }.let { if (it < 0) 99 else it } }
+            val rank = InstalledAppsRepository.byFavorite(apps)
             // Bốn ứng dụng đầu nằm ở thanh dưới.
             val picked = rank.take(12)
             (picked.drop(4) + picked.take(4)).mapNotNull { app ->
@@ -413,9 +413,5 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_OPEN_TAB = "extra_open_tab"
         private const val STATE_TAB = "tab"
         private const val STATE_APP = "app"
-        private val FAVORITES = listOf(
-            "dialer", "com.android.contacts", "mms", "camera", "zing.zalo", "facebook.katana", "youtube", "android.gm", "gallery", "photos",
-            "com.android.settings", "messaging", "chrome", "maps", "calendar", "clock", "calculator", "vending", "filemanager", "documentsui"
-        )
     }
 }

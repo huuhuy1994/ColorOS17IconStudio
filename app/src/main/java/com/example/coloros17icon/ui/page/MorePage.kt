@@ -164,7 +164,7 @@ class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
     }
 
     private fun drawFolder() {
-        val keys = prefs.folderApps.ifEmpty { AppsStore.apps.take(4).map { it.key } }
+        val keys = InstalledAppsRepository.folderKeys(prefs.folderApps) { AppsStore.apps }
         host.preview {
             val minis = keys.mapNotNull { InstalledAppsRepository.resolve(host, it) }.mapNotNull { AppIconPipeline.render(host, it, prefs, 160, live = true) }
             LiquidIconRenderer.renderFolder(minis, prefs.buildRenderConfig(), 384)

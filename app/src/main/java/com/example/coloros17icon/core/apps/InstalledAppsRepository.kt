@@ -44,11 +44,11 @@ data class InstalledAppItem(
         private val CALENDARS = setOf(
             "com.google.android.calendar", "com.coloros.calendar", "com.oplus.calendar",
             "com.android.calendar", "com.samsung.android.calendar", "com.oneplus.calendar"
-        )
+    )
         private val CLOCKS = setOf(
             "com.coloros.alarmclock", "com.oplus.alarmclock", "com.google.android.deskclock",
             "com.android.deskclock", "com.oneplus.deskclock", "com.sec.android.app.clockpackage"
-        )
+    )
     }
 }
 
@@ -90,7 +90,7 @@ object InstalledAppsRepository {
             isSystemApp = (ai.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
             isGame = game,
             userSerial = serial
-        )
+    )
     }
 
     /** Tìm lại một ứng dụng đã lưu theo khoá, hoặc chỉ theo tên gói (dữ liệu của bản cũ). */
@@ -131,6 +131,19 @@ object InstalledAppsRepository {
         }
         return try { pm.getApplicationIcon(app.packageName) } catch (_: PackageManager.NameNotFoundException) { null }
     }
+
+    private val FAVORITES = listOf(
+        "dialer", "com.android.contacts", "mms", "camera", "zing.zalo", "facebook.katana", "youtube", "android.gm", "gallery", "photos",
+        "com.android.settings", "messaging", "chrome", "maps", "calendar", "clock", "calculator", "vending", "filemanager", "documentsui"
+    )
+
+    /** Ứng dụng hay dùng đứng trước, bỏ ứng dụng nhân bản. */
+    fun byFavorite(apps: List<InstalledAppItem>): List<InstalledAppItem> =
+        apps.filterNot { it.isCloned }.sortedBy { a -> FAVORITES.indexOfFirst { it in a.packageName }.let { if (it < 0) 99 else it } }
+
+    /** Bốn ứng dụng của thư mục kính; chưa chọn thì lấy bốn ứng dụng hay dùng để widget không bao giờ trống. */
+    fun folderKeys(chosen: List<String>, apps: () -> List<InstalledAppItem>): List<String> =
+        chosen.ifEmpty { byFavorite(apps()).take(4).map { it.key } }
 
     fun launchablePackages(context: Context): Set<String> {
         val la = context.getSystemService(LauncherApps::class.java)

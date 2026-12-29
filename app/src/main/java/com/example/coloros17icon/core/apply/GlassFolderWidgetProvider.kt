@@ -18,7 +18,8 @@ class GlassFolderWidgetProvider : GlassWidgetProvider() {
         val prefs = IconStudioPrefs(context)
         val slots = intArrayOf(R.id.folder_slot_0, R.id.folder_slot_1, R.id.folder_slot_2, R.id.folder_slot_3)
         val views = RemoteViews(context.packageName, R.layout.widget_glass_folder)
-        val apps = prefs.folderApps.map { InstalledAppsRepository.resolve(context, it) }
+        val keys = InstalledAppsRepository.folderKeys(prefs.folderApps) { InstalledAppsRepository.loadAllLaunchableApps(context) }
+        val apps = keys.map { InstalledAppsRepository.resolve(context, it) }
         for (i in slots.indices) {
             val app = apps.getOrNull(i)
             val bmp = app?.let { GlassIconWidgetProvider.renderWidgetIcon(context, prefs, it, 192) }

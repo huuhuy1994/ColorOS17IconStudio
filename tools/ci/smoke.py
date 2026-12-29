@@ -114,7 +114,7 @@ def main():
     tap("Trên máy bạn", True, wait=3); y = center(find("Trên máy bạn", True))[1]
     scroll(600); shot("02a_on_device"); tab(0, 3)
     y = center(find("Trên máy bạn", True) or chip)[1]
-    sh(f"input swipe 950 {y} 150 {y} 400"); time.sleep(1.5)
+    for _ in range(2): sh(f"input swipe 950 {y} 200 {y} 500"); time.sleep(1.5)
     if tap("Tài chính & Công", True, wait=3): scroll(900); shot("02b_finance"); crash("finance"); tab(0, 3)
     for _ in range(3): sh(f"input swipe 150 {y} 950 {y} 200"); time.sleep(.6)
     tap("Tất cả", True, wait=3)
