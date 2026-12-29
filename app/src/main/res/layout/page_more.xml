@@ -127,7 +127,7 @@
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_real_logos"
             style="@style/SwitchRow"
-            android:text="Dùng logo thật cho app thương hiệu" />
+            android:text="Dùng logo thật cho ứng dụng tải về" />
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/sw_wallpaper"
             style="@style/SwitchRow"

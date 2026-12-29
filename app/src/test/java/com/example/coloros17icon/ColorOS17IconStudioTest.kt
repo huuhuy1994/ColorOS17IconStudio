@@ -93,6 +93,29 @@ class ColorOS17IconStudioTest {
         assertNull(data.find("com.khong.co", "A"))
     }
 
+    @Test
+    fun downloadedAppsUseTheRealLogoAndSystemAppsKeepTheDrawnIcon() {
+        val data = IconCatalog.Data(catalog, emptyMap())
+        fun choose(pkg: String, act: String = "A", ov: PerAppOverride? = null, real: Boolean = true) = data.choose(pkg, act, ov, real)?.key
+        listOf("com.instagram.android", "com.netflix.mediaclient", "com.zing.zalo", "com.facebook.katana", "vn.com.ocb.awe").forEach {
+            assertNotNull(it, data.find(it, "A"))
+            assertNull(it, choose(it))
+        }
+        listOf("instagram", "netflix", "techcombank", "bidv", "vcb", "mbbank", "threads", "x_social", "gmail").forEach {
+            assertTrue(it, catalog.single { e -> e.key == it }.usesRealLogo)
+        }
+        catalog.filter { it.category == "Hệ thống" }.forEach { assertFalse(it.key, it.usesRealLogo) }
+        listOf("gg_phone", "gg_messages", "soluna", "linguaflow_kids").forEach { assertFalse(it, catalog.single { e -> e.key == it }.usesRealLogo) }
+        assertEquals("settings", choose("com.android.settings"))
+        assertEquals("phone", choose("com.android.contacts", "com.android.contacts.DialtactsActivityAlias"))
+        // Tắt công tắc, chọn riêng từng ứng dụng và gán icon khác vẫn thắng mặc định.
+        assertEquals("instagram", choose("com.instagram.android", real = false))
+        assertEquals("instagram", choose("com.instagram.android", ov = PerAppOverride("k", source = IconSource.PACK)))
+        assertEquals("camera", choose("com.instagram.android", ov = PerAppOverride("k", catalogKey = "camera")))
+        assertNull(choose("com.android.settings", ov = PerAppOverride("k", source = IconSource.DEVICE)))
+        assertNull(choose("com.khong.co"))
+    }
+
     // ---------------------------------------------------------------- xuất gói
 
     @Test

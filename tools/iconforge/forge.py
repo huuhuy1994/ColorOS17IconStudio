@@ -7,6 +7,7 @@ S = OUT * SS
 PAD = S * .03125             # khung icon giống hệt bản cũ (6/192) để launcher không lệch cỡ
 EXP = 4.6                    # độ cong siêu elip liên tục G2
 GLYPH = .66                  # tỉ lệ biểu tượng trên nền
+GAP = 4.5                    # bề rộng khe hở quanh lớp nằm trên, theo lưới 100
 FONT_DIRS = ["/usr/share/fonts", "/root/.fonts", "/usr/local/share/fonts"]
 
 
@@ -22,6 +23,11 @@ _f = (_u ** EXP + _v ** EXP) ** (1 / EXP)
 TILE = np.clip((1 - _f) * (S / 2 - PAD) + .5, 0, 1)
 X = (xx - PAD) / (S - 2 * PAD)
 Y = (yy - PAD) / (S - 2 * PAD)
+
+
+def dil(a, px):
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(px) + 1,) * 2)
+    return cv2.dilate(a, k)
 
 
 def blur(a, s): return cv2.GaussianBlur(a, (0, 0), s)
@@ -97,7 +103,7 @@ def finish(out, light=False):
 
 
 def glyph(layers, c1, c2, scale=GLYPH, light=False):
-    """layers: danh sách (kiểu, dữ liệu). P=kính đặc, S=kính mờ, K=khoét, A:#hex=màu, M=mặt nạ sẵn (rgb, mask)."""
+    """layers: danh sách (kiểu, dữ liệu). P=kính đặc, S=kính mờ, K=khoét, C=khoét kèm khe hở quanh hình, A:#hex=màu, M=mặt nạ sẵn (rgb, mask)."""
     g = np.zeros((S, S, 4), np.float32)
     a, b = hexc(c1), hexc(c2)
     white = np.float32([1, 1, 1])
@@ -117,6 +123,8 @@ def glyph(layers, c1, c2, scale=GLYPH, light=False):
         ty = np.clip((yy - ys[0]) / max(1, ys[-1] - ys[0]), 0, 1)[..., None]
         if kind == "K":
             g *= (1 - m[..., None]); continue
+        if kind == "C":  # đặt trước lớp S hoặc P nằm đè lên hình trắng, để hai hình không dính vào nhau
+            g *= (1 - dil(m, GAP * (S - 2 * PAD) * scale / 100)[..., None]); continue
         if kind == "S":
             behind = blur(g, S * .020)
             g *= (1 - m[..., None])

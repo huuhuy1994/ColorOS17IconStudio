@@ -5,7 +5,7 @@ import numpy as np, cv2
 import xml.sax.saxutils as sx
 import forge as F
 from shapes import *
-from catalog import FN
+from catalog import FN, SYS
 import market  # nạp icon thị trường vào FN
 from brands import BRANDS
 from build import make
@@ -105,6 +105,16 @@ SYSTEM_PACKAGES = {k: v.split() for k, v in {
     "email": "com.samsung.android.email.provider com.huawei.email com.hihonor.email com.motorola.email",
     "phonemanager": "com.samsung.android.lool com.miui.securitycenter com.huawei.systemmanager com.hihonor.systemmanager com.iqoo.secure com.oplus.phonemanager",
 }.items()}
+
+# Trên máy, ứng dụng tải về mặc định dùng logo thật; giữ icon vẽ sẵn cho nhóm Hệ thống và các ứng dụng dưới đây:
+# ứng dụng Google thay vai ứng dụng hệ thống, và ứng dụng của chủ dự án
+KEEP_DRAWN = set("gg_phone gg_contacts gg_messages gg_clock gg_recorder gg_weather gg_files gcam photos_go "
+                 "lightning_ai linguaflow linguaflow_kids soluna".split())
+
+
+def uses_real_logo(key):
+    return key in BRANDS or (FN[key][1] != SYS and key not in KEEP_DRAWN)
+
 
 # Tên màn hình khởi động lấy từ các bảng appfilter công khai (Lawnicons, Arcticons, Delta)
 KNOWN = json.load(open(os.path.join(HERE, "components.json"), encoding="utf8"))
@@ -214,7 +224,7 @@ def write_xml():
         if k in FN: label, ct, c1, c2, _ = FN[k]; tone = "light" if k == "google_calendar" else "color"
         else: label, ct, c1, c2, tone = BRANDS[k][:5]
         pk = sorted(set(bypkg.get(k, []) + packages_of(k)))
-        cat.append(dict(k=k, n=label, c=ct, a=c1, b=c2, t=tone, brand=k in BRANDS, pk=pk))
+        cat.append(dict(k=k, n=label, c=ct, a=c1, b=c2, t=tone, real=uses_real_logo(k), pk=pk))
     json.dump(cat, open(os.path.join(MAIN, "assets/catalog.json"), "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
     return len(maps), len(keys)
 

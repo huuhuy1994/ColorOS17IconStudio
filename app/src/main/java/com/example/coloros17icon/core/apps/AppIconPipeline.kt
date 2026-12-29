@@ -24,14 +24,12 @@ object AppIconPipeline {
     fun clear() = arts.evictAll()
 
     /** Icon vẽ sẵn sẽ dùng cho ứng dụng này, hoặc null nếu dùng logo thật. */
-    fun catalogEntry(context: Context, app: InstalledAppItem, prefs: IconStudioPrefs, ov: PerAppOverride?): IconCatalog.Entry? {
-        val data = IconCatalog.get(context)
-        ov?.catalogKey?.let { return data.byKey[it] }
-        if (ov?.source == IconSource.DEVICE) return null
-        val entry = data.find(app.packageName, app.activityName) ?: return null
-        if (ov?.source == IconSource.PACK) return entry
-        return if (entry.isBrand && prefs.realLogosForBrands) null else entry
-    }
+    fun catalogEntry(context: Context, app: InstalledAppItem, prefs: IconStudioPrefs, ov: PerAppOverride?): IconCatalog.Entry? =
+        IconCatalog.get(context).choose(app.packageName, app.activityName, ov, prefs.realLogosForBrands)
+
+    /** Nguồn hình đang dùng; đúng cả khi logo thật không đọc được và đã lùi về icon vẽ sẵn. */
+    fun sourceLabel(context: Context, app: InstalledAppItem, prefs: IconStudioPrefs, ov: PerAppOverride?): String =
+        if (catalogEntry(context, app, prefs, ov) != null) DRAWN else arts.get("dev|${app.key}")?.sourceLabel ?: "Logo thật"
 
     fun loadArt(context: Context, app: InstalledAppItem, prefs: IconStudioPrefs, ov: PerAppOverride?): IconArt? {
         if (ov?.hasCustomImage == true) {
@@ -43,9 +41,17 @@ object AppIconPipeline {
         val entry = catalogEntry(context, app, prefs, ov)
         val key = if (entry != null) "cat|${entry.key}" else "dev|${app.key}"
         arts.get(key)?.let { return it }
-        val art = if (entry != null) IconCatalog.art(context, entry)
-        else InstalledAppsRepository.loadDrawable(context, app)?.let { UniversalIconNormalizer.analyze(it, app.isGame) }
+        val art = if (entry != null) IconCatalog.art(context, entry) else realLogo(context, app)
         return art?.also { arts.put(key, it) }
+    }
+
+    /** Logo thật trên máy. Ứng dụng không có logo riêng, logo trống hoặc không đọc được thì lùi về icon vẽ sẵn. */
+    private fun realLogo(context: Context, app: InstalledAppItem): IconArt? {
+        val drawn = IconCatalog.get(context).find(app.packageName, app.activityName)
+        val real = if (drawn != null && !InstalledAppsRepository.hasOwnIcon(context, app)) null
+        else runCatching { InstalledAppsRepository.loadDrawable(context, app)?.let { UniversalIconNormalizer.analyze(it, app.isGame) } }.getOrNull()
+        if (drawn == null || real != null && !UniversalIconNormalizer.isBlank(real)) return real
+        return IconCatalog.art(context, drawn) ?: real
     }
 
     fun render(
@@ -73,6 +79,8 @@ object AppIconPipeline {
 
     fun isLiveClock(app: InstalledAppItem, ov: PerAppOverride?): Boolean =
         app.isClockApp && (ov == null || (!ov.hasCustomImage && ov.catalogKey == null && ov.customTextOrEmoji.isBlank() && ov.source == IconSource.AUTO))
+
+    private const val DRAWN = "Icon vẽ sẵn"
 
     private val blank = IconArt(null, false, null, 0xFF7DA7FF.toInt(), 0xFF3B5BF0.toInt(), IconTone.COLOR, false, false, "Chữ / emoji")
 

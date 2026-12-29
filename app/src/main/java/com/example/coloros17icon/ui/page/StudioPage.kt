@@ -235,8 +235,7 @@ class StudioPage(private val host: MainActivity, parent: ViewGroup) : Page {
             ov?.hasCustomImage == true -> "Ảnh của bạn"
             a.isCalendarApp && ov?.source ?: IconSource.AUTO == IconSource.AUTO && ov?.catalogKey == null -> "Widget tự đổi ngày"
             AppIconPipeline.isLiveClock(a, ov) -> "Widget có kim chạy"
-            AppIconPipeline.catalogEntry(host, a, prefs, ov) != null -> "Icon vẽ sẵn"
-            else -> "Logo thật"
+            else -> AppIconPipeline.sourceLabel(host, a, prefs, ov)
         }
         return "${prefs.activePreset.shortName} · $from"
     }

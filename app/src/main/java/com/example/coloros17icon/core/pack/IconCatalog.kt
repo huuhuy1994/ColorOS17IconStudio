@@ -7,6 +7,8 @@ import com.example.coloros17icon.R
 import com.example.coloros17icon.core.render.GlassMath
 import com.example.coloros17icon.core.render.IconArt
 import com.example.coloros17icon.core.render.IconTone
+import com.example.coloros17icon.core.storage.IconSource
+import com.example.coloros17icon.core.storage.PerAppOverride
 import org.json.JSONArray
 import org.xmlpull.v1.XmlPullParser
 
@@ -20,8 +22,8 @@ object IconCatalog {
         val top: Int,
         val bottom: Int,
         val tone: IconTone,
-        /** Icon thương hiệu: trên máy có logo thật nên mặc định Studio dùng logo thật. */
-        val isBrand: Boolean,
+        /** Ứng dụng tải về: trên máy có logo thật nên mặc định dùng logo thật. Ứng dụng hệ thống giữ icon vẽ sẵn. */
+        val usesRealLogo: Boolean,
         val packages: List<String>
     ) {
         val drawableName: String get() = "ic_app_$key"
@@ -49,6 +51,15 @@ object IconCatalog {
             }
             return options.firstOrNull { it.key == wanted }
         }
+
+        /** Icon vẽ sẵn sẽ dùng cho ứng dụng này, hoặc null nếu dùng logo thật lấy từ máy. */
+        fun choose(packageName: String, activityName: String, ov: PerAppOverride?, realLogos: Boolean): Entry? {
+            ov?.catalogKey?.let { return byKey[it] }
+            if (ov?.source == IconSource.DEVICE) return null
+            val entry = find(packageName, activityName) ?: return null
+            if (ov?.source == IconSource.PACK) return entry
+            return if (entry.usesRealLogo && realLogos) null else entry
+        }
     }
 
     @Volatile private var cached: Data? = null
@@ -72,7 +83,7 @@ object IconCatalog {
                 top = GlassMath.parseHexColorOrNull(o.getString("a"))!!,
                 bottom = GlassMath.parseHexColorOrNull(o.getString("b"))!!,
                 tone = when (o.getString("t")) { "light" -> IconTone.LIGHT; "dark" -> IconTone.DARK; else -> IconTone.COLOR },
-                isBrand = o.getBoolean("brand"),
+                usesRealLogo = o.getBoolean("real"),
                 packages = List(pk.length()) { pk.getString(it) }
             )
         }

@@ -99,6 +99,13 @@ object UniversalIconNormalizer {
         )
     }
 
+    /** Không có nét nào và ảnh nền chỉ một màu: logo không dùng được. */
+    fun isBlank(art: IconArt): Boolean {
+        if (art.glyph != null) return false
+        val px = pixels(art.artwork ?: return true)
+        return (px.indices step 5).all { distance(px[0], px[it]) < 10 }
+    }
+
     fun fromCustomImage(bitmap: Bitmap): IconArt {
         val k = SIZE.toFloat() / max(bitmap.width, bitmap.height).coerceAtLeast(1)
         val scaled = Bitmap.createScaledBitmap(bitmap, (bitmap.width * k).toInt().coerceAtLeast(1), (bitmap.height * k).toInt().coerceAtLeast(1), true)

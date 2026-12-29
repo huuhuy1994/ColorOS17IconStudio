@@ -109,6 +109,10 @@ object InstalledAppsRepository {
     fun userFor(context: Context, serial: Long): UserHandle? =
         if (serial < 0) Process.myUserHandle() else context.getSystemService(UserManager::class.java).getUserForSerialNumber(serial)
 
+    /** Ứng dụng có khai báo biểu tượng riêng; nếu không, Android trả về hình người máy mặc định. */
+    fun hasOwnIcon(context: Context, app: InstalledAppItem): Boolean =
+        runCatching { context.packageManager.getActivityInfo(ComponentName(app.packageName, app.activityName), 0).iconResource != 0 }.getOrDefault(true)
+
     /** Biểu tượng gốc theo đúng Activity, không phải theo gói: Điện thoại và Danh bạ cùng gói vẫn khác nhau. */
     fun loadDrawable(context: Context, app: InstalledAppItem): Drawable? {
         val pm = context.packageManager

@@ -86,7 +86,7 @@ class PackPage(private val host: MainActivity, parent: ViewGroup) : Page {
             head.personalProgress.max = total.coerceAtLeast(1)
             head.personalProgress.setProgressCompat(done, true)
         }
-        head.personalNote.text = text ?: "Mọi ứng dụng đang cài đều có icon kính, logo lấy thẳng từ máy bạn."
+        head.personalNote.text = text ?: "Mọi ứng dụng đang cài đều có icon kính. Ứng dụng tải về dùng logo thật trên máy bạn, ứng dụng hệ thống dùng icon vẽ sẵn."
     }
 
     private fun open(key: String) {
