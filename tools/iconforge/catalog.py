@@ -178,7 +178,15 @@ add("arrows_game", "Arrows", FUN, "#9A97FF", "#5033E2", ("P", l("M22 78L78 22M40
 add("bubble_pop", "Bubble Pop", FUN, "#FF9BD0", "#C73BEB", ("P", c(36, 38, 28)), ("S", c(67, 60, 27)), ("P", c(30, 80, 12)), ("K", l("M22 34C23 28 27 24 32 22", 5)))
 add("chien_binh_z", "Chiến binh Z", FUN, "#FFCB4E", "#EF6410", ("S", p("M50 4C62 20 82 22 86 46C92 74 72 94 50 94C28 94 8 74 14 46C18 34 26 34 30 24C40 28 44 16 50 4Z", 4)), ("P", bolt(50, 54, .78)))
 SWORD = p("M50 -4L57 6V58H43V6Z", 3) + r(31, 62, 38, 8.5, 4) + r(45.5, 72, 9, 20, 4)
-add("dark_war", "Dark War", FUN, "#C05A5A", "#3E0F1C", ("P", rot(42, SWORD)), ("K", rot(-42, p("M50 -10L62 4V59H38V4Z", 3))), ("P", rot(-42, SWORD)))
+def sword(bw, t, g, gl, end, h, gw):
+    """Kiếm dài để bắt chéo: lưỡi rộng 2*bw từ mũi t, chắn tay ở g dài 2*gl, chuôi rộng 2*gw tới end. Trả về (lưỡi, cả kiếm)."""
+    b = p(f"M50 {t}L{50 + bw} {t + 13}V{g - 4.5}H{50 - bw}V{t + 13}Z", 3)
+    return b, b + r(50 - gl, g, 2 * gl, h, 5) + r(50 - gw, g + h + 3.2, 2 * gw, end - g - h - 3.2, 5)
+def crossed(a, blade, whole, dy=0, k=1.0):
+    """Hai kiếm bắt chéo góc a: kiếm sau, khe hở theo lưỡi kiếm trước, kiếm trước."""
+    q = lambda s, z: tr(tr(rot(z, s), 0, dy), 50 - 50 * k, 50 - 50 * k, k)
+    return ("P", q(whole, a)), ("C", q(blade, -a)), ("P", q(whole, -a))
+add("dark_war", "Dark War", FUN, "#C05A5A", "#3E0F1C", *crossed(45, *sword(10.5, -13, 77, 20, 113, 10.5, 6.2)))
 add("gear_fight", "Gear Fight", FUN, "#FFAD5C", "#D8480F", ("S", gear(36, 38, 34, 25, 8, 4)), ("K", c(36, 38, 11)), ("P", gear(68, 67, 28, 20, 8, 4)), ("K", c(68, 67, 9)))
 add("gun_hero", "Gun Hero", FUN, "#FF7D6E", "#C41D2D", ("P", ring(50, 50, 32, 9) + l("M50 4V26M50 74V96M4 50H26M74 50H96", 9)), ("S", c(50, 50, 21)), ("P", c(50, 50, 7)))
 add("marble_sort", "Marble Sort", FUN, "#73E0D0", "#1183A8", ("S", r(10, 6, 36, 88, 18) + r(54, 6, 36, 88, 18)), ("A:#FF6B6B", c(28, 74, 12.5) + c(72, 48, 12.5)), ("A:#FFD24A", c(28, 48, 12.5)), ("P", c(72, 74, 12.5)))
