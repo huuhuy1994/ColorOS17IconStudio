@@ -272,7 +272,7 @@ add2("adidas", "adidas", SHOP, "#6C7484", "#1C2028", "com.adidas.app com.adidas.
 add2("ikea", "IKEA", SHOP, "#5CA0F0", "#0A48A8", "com.ingka.ikea.app", P(SOFA), K(l("M20 56H80", 4)), S(r(6, 40, 22, 40, 10) + r(72, 40, 22, 40, 10)), P(r(24, 58, 52, 22, 7) + l("M20 84V92M80 84V92", 7)))
 add2("uniqlo", "UNIQLO", SHOP, "#FF7A74", "#C8121C", "com.uniqlo.vn.catalogue com.uniqlo.usa.catalogue com.uniqlo.ja.catalogue", P(SHIRT), S(l("M50 30V74", 6)), K(c(50, 44, 2.6) + c(50, 58, 2.6) + c(50, 72, 2.6)))
 add2("zara", "ZARA", SHOP, "#707685", "#1B1D23", "com.inditex.zara", S(l("M50 28V20C60 18 58 6 49 8", 6) + l("M50 28L88 50H12Z", 6)), P(p("M24 48H76L86 92H14Z", 4)), K(l("M50 50V92", 4)))
-add2("hm", "H&amp;M", SHOP, "#FF8A84", "#CC1C24", "com.hm.goe", P(p("M22 8H78L86 92H58L50 40L42 92H14Z", 4)), K(l("M20 22H80", 5) + l("M50 22V34", 4)))
+add2("hm", "H&M", SHOP, "#FF8A84", "#CC1C24", "com.hm.goe", P(p("M22 8H78L86 92H58L50 40L42 92H14Z", 4)), K(l("M20 22H80", 5) + l("M50 22V34", 4)))
 add2("etsy", "Etsy", SHOP, "#FFA66A", "#E85A18", "com.etsy.android", P(c(50, 52, 40)), K("".join(c(50 + a * 11, 52 + b * 11, 5.2) for a, b in ((-1, -1), (1, -1), (-1, 1), (1, 1)))), C(l("M8 92L38 63", 5)), S(l("M8 92L38 63", 5)))
 add2("shopify", "Shopify", SHOP, "#9BD86A", "#4C8A1E", "com.shopify.mobile com.shopify.arrive", P(p("M20 28H80L88 92H12Z", 5)), K(l("M30 74L44 58L54 68L72 48", 6.5)), S(l("M34 34C34 4 66 4 66 34", 7.5)))
 add2("watsons", "Watsons", SHOP, "#5CDCD0", "#078A88", "com.watsons.vn.android", P(r(16, 38, 40, 54, 9) + r(26, 14, 20, 20, 5)), K(plus(36, 64, 20, 6)), S(r(60, 50, 26, 42, 7) + r(66, 34, 14, 12, 3)))
