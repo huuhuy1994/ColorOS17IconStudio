@@ -353,8 +353,8 @@ def chon_kieu(p):
     bad("không chọn được kiểu " + p); return False
 
 
-def moi_kieu(pre):
-    for p, f in KIEU:
+def moi_kieu(pre, kieu=KIEU):
+    for p, f in kieu:
         if not chon_kieu(p): continue
         tab("apps", 6); say(pre, p, grid(f"{pre}_{f}")); health(f"{pre} kiểu {p}")
 
@@ -446,7 +446,12 @@ def main():
     sh("settings put global hide_error_dialogs 1"); time.sleep(25); say(sh(["root"]).strip()); time.sleep(5); sh(["wait-for-device"]); say("quyền:", sh("id -u").strip())
     sh("settings put system font_scale 1.0"); sh("cmd uimode night no"); sh(["logcat", "-G", "16M"]); [sh(["logcat", "-c", "-b", x]) for x in ("main", "crash", "events")]
     PHAN = sys.argv[5] if len(sys.argv) > 5 else "het"
-    if PHAN == "nuttim": say(sh(["install", f"{APKS}/moi.apk"], 300).strip()); viec = (nut_tim,)
+    if PHAN == "nuttim":
+        def ytm():
+            """Máy sạch, không có ứng dụng giả: chụp YouTube Music ở ba kiểu một màu, bản 45 rồi bản sửa."""
+            say(sh(["install", f"{APKS}/cu45.apk"], 300).strip(), ver()); start(wait=9); moi_kieu("y45", KIEU[1:2] + KIEU[3:4] + KIEU[5:])
+            say(sh(["install", "-r", f"{APKS}/moi.apk"], 300).strip(), ver()); start(wait=9); moi_kieu("ymoi", KIEU[1:2] + KIEU[3:4] + KIEU[5:]); chon_kieu("Fluid Glass")
+        viec = (ytm, nut_tim)
     elif PHAN == "sosanh": viec = (ban_45, len_ban_moi, ban_moi)
     else: say(sh(["install", f"{APKS}/moi.apk"], 300).strip()); viec = (so_sanh_goc_kinh, tim_va_bang_icon, goi_ca_may, studio, tien_ich, giao_dien_toi)
     for f in viec: section(f)
