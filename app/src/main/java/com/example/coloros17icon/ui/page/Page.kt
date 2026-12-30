@@ -11,6 +11,7 @@ interface Page {
     /** Kiểu kính, tùy chỉnh ứng dụng hoặc màu nhấn vừa đổi. */
     fun onStyleChanged() {}
     fun scrollToTop() {}
+    fun onKeyboardHidden() {}
     /** Trả về true nếu trang tự xử lý nút quay lại. */
     fun onBack(): Boolean = false
     fun release() {}

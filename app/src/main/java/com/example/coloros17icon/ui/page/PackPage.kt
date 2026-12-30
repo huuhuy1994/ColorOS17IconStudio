@@ -43,6 +43,7 @@ class PackPage(private val host: MainActivity, parent: ViewGroup) : Page {
         list.adapter = adapter
         head.hero.mode = IconPreviewCanvasView.Mode.HOME
         head.search.addTextChangedListener { filter() }
+        head.search.setOnFocusChangeListener { _, focused -> if (focused) showOverview(false) else if (head.search.text.isEmpty()) showOverview(true) }
         Chips<String?>(head.chips) { category = it; filter() }.setup(listOf(null, ON_DEVICE) + catalog.categories, null) { it ?: "Tất cả" }
         Squish.attach(head.btnPersonal, 0.97f)
         head.btnPersonal.setOnClickListener { host.buildPersonalPack() }
@@ -53,6 +54,12 @@ class PackPage(private val host: MainActivity, parent: ViewGroup) : Page {
 
     fun showThemeIcon() = head.themeToggle.setImageResource(
         when (host.prefs.appUiThemeMode) { 1 -> R.drawable.ic_sun; 2 -> R.drawable.ic_moon; else -> R.drawable.ic_theme_auto })
+
+    /** Đang tìm thì phần xem trước nhường chỗ: ô tìm lên đầu trang, kết quả nằm ngay dưới và không bị bàn phím che. */
+    private fun showOverview(show: Boolean) {
+        head.overview.visibility = if (show) View.VISIBLE else View.GONE
+        if (!show) list.scrollToPosition(0)
+    }
 
     private fun filter() {
         val q = InstalledAppsRepository.fold(head.search.text?.toString().orEmpty().trim())
@@ -110,6 +117,19 @@ class PackPage(private val host: MainActivity, parent: ViewGroup) : Page {
     }
 
     override fun onStyleChanged() = refresh()
+
+    override fun onKeyboardHidden() {
+        if (head.search.text.isEmpty()) head.search.clearFocus()
+    }
+
+    override fun onBack(): Boolean {
+        if (head.overview.visibility == View.VISIBLE) return false
+        head.search.text.clear()
+        head.search.clearFocus()
+        showOverview(true)
+        return true
+    }
+
     override fun scrollToTop() = list.smoothScrollToPosition(0)
     override fun setInsets(top: Int, bottom: Int) = list.setPadding(list.paddingLeft, top, list.paddingRight, bottom)
     override fun release() = adapter.release()

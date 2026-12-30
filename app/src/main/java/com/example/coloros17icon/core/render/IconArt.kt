@@ -23,5 +23,14 @@ data class IconArt(
     val tone: IconTone,
     val isDarkGlyph: Boolean,
     val preferArtwork: Boolean,
-    val sourceLabel: String
-)
+    val sourceLabel: String,
+    /** Màu nền phía sau [glyph]; null khi logo nằm trên nền trong suốt. */
+    val ground: Int? = null
+) {
+    /** Nét dùng khi tô cả logo bằng một màu: chi tiết trong lòng hình đặc được khoét thủng để logo không thành khối trơn. */
+    val flatGlyph: Bitmap? by lazy {
+        val g = glyph ?: return@lazy null
+        val px = IntArray(g.width * g.height).also { g.getPixels(it, 0, g.width, 0, 0, g.width, g.height) }
+        MonoGlyph.cut(px, g.width, g.height, ground)?.let { Bitmap.createBitmap(it, g.width, g.height, Bitmap.Config.ARGB_8888) } ?: g
+    }
+}

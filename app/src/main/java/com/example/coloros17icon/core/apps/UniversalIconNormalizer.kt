@@ -25,13 +25,16 @@ object UniversalIconNormalizer {
     private const val SIZE = 288
     private const val DEFAULT_TINT = 0xFF2F80ED.toInt()
 
-    fun analyze(drawable: Drawable, isGame: Boolean): IconArt =
+    /** Trả về null nếu hình trong suốt hoàn toàn, không có gì để vẽ. */
+    fun analyze(drawable: Drawable, isGame: Boolean): IconArt? =
         if (drawable is AdaptiveIconDrawable) fromAdaptive(drawable, isGame) else fromLegacy(draw(drawable, SIZE), isGame)
 
-    private fun fromAdaptive(icon: AdaptiveIconDrawable, isGame: Boolean): IconArt {
+    private fun fromAdaptive(icon: AdaptiveIconDrawable, isGame: Boolean): IconArt? {
         // Vùng nhìn thấy là 72/108 ở giữa, nên vẽ mỗi lớp rộng 1,5 lần khung.
         val bg = icon.background?.let { drawLayer(it) }
         val fg = icon.foreground?.let { drawLayer(it) }
+        val shape = fg?.let { trim(it) }
+        if (shape == null && bg?.let { trim(it) } == null) return null
         val art = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(art)
         canvas.drawColor(Color.WHITE)
@@ -40,17 +43,13 @@ object UniversalIconNormalizer {
 
         val tile = bg?.let { dominant(it) } ?: Color.WHITE
         var glyph: Bitmap? = null
-        if (fg != null && !isGame) {
-            val trimmed = trim(fg)
-            val cover = if (trimmed == null) 0f else coverage(trimmed)
-            if (trimmed != null && cover in 0.03f..0.86f && min(trimmed.width, trimmed.height) > SIZE / 12) glyph = trimmed
-        }
+        if (shape != null && !isGame && coverage(shape) in 0.03f..0.86f && min(shape.width, shape.height) > SIZE / 12) glyph = shape
         return result(glyph, art, tile, isGame, if (isGame) "Logo thật · Game" else "Logo thật")
     }
 
-    private fun fromLegacy(full: Bitmap, isGame: Boolean): IconArt {
+    private fun fromLegacy(full: Bitmap, isGame: Boolean): IconArt? {
         // Ngưỡng alpha cao để bỏ bóng đổ mềm vẽ sẵn trong icon cũ.
-        val body = trim(full, 150) ?: full
+        val body = trim(full, 150) ?: if (trim(full) == null) return null else full
         val cover = coverage(body)
         val aspect = min(body.width, body.height).toFloat() / max(body.width, body.height).coerceAtLeast(1)
 
@@ -95,7 +94,8 @@ object UniversalIconNormalizer {
             top = if (light) Color.WHITE else GlassMath.blendArgb(tile, Color.WHITE, 0.18f),
             bottom = if (light) 0xFFE3EAF5.toInt() else GlassMath.blendArgb(tile, Color.BLACK, 0.10f),
             tone = if (light) IconTone.LIGHT else if (dark) IconTone.DARK else IconTone.COLOR,
-            isDarkGlyph = glyph != null && mostlyDark(glyph), preferArtwork = isGame || glyph == null && !light, sourceLabel = label
+            isDarkGlyph = glyph != null && mostlyDark(glyph), preferArtwork = isGame || glyph == null && !light, sourceLabel = label,
+            ground = tile
         )
     }
 

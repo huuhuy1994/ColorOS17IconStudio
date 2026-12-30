@@ -59,6 +59,7 @@ class MainActivity : AppCompatActivity() {
     private val pages: List<Page> by lazy { listOf(pack, appsPage, studio, more) }
     private val tabs: List<View> by lazy { listOf(b.tabPack, b.tabApps, b.tabStudio, b.tabMore) }
     private var tab = 0
+    private var keyboard = false
     private var pendingOpen: String? = null
     private var zipTargets: List<InstalledAppItem> = emptyList()
     private var afterStorage: (() -> Unit)? = null
@@ -215,6 +216,8 @@ class MainActivity : AppCompatActivity() {
             pages.forEach { it.setInsets(bars.top, bars.bottom + clearance) }
             b.floating.setPadding(b.floating.paddingLeft, 0, b.floating.paddingRight, bars.bottom + (12 * d).toInt())
             b.floating.visibility = if (ime) View.GONE else View.VISIBLE
+            if (keyboard && !ime) pages[tab].onKeyboardHidden()
+            keyboard = ime
             insets
         }
     }

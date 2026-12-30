@@ -8,6 +8,7 @@ import com.example.coloros17icon.core.render.GlassMath
 import com.example.coloros17icon.core.render.GlyphStyle
 import com.example.coloros17icon.core.render.IconRenderStrategy
 import com.example.coloros17icon.core.render.LiquidIconRenderer
+import com.example.coloros17icon.core.render.MonoGlyph
 import com.example.coloros17icon.core.render.PresetCatalog
 import com.example.coloros17icon.core.storage.IconSource
 import com.example.coloros17icon.core.storage.IconStudioPrefs
@@ -33,6 +34,44 @@ class ColorOS17IconStudioTest {
     private fun items(path: String, tag: String) = xml(path).getElementsByTagName(tag).let { n -> List(n.length) { n.item(it).attributes } }
     private val drawables = File(main, "res/drawable-nodpi").list()!!.map { it.substringBeforeLast('.') }.toSet()
     private val catalog = IconCatalog.parseEntries(File(main, "assets/catalog.json").readText())
+
+    // ---------------------------------------------------------------- logo một màu
+
+    private val red = 0xFFFF0000.toInt()
+    private val white = 0xFFFFFFFF.toInt()
+    private fun paint(color: (dx: Int, dy: Int, r: Double) -> Int) = IntArray(96 * 96) {
+        val dx = it % 96 - 48
+        val dy = it / 96 - 48
+        color(dx, dy, Math.hypot(dx.toDouble(), dy.toDouble()))
+    }
+    private fun IntArray.solidAt(dx: Int, dy: Int) = this[(48 + dy) * 96 + 48 + dx] ushr 24 > 200
+    private fun play(dx: Int, dy: Int) = dx in -6..12 && Math.abs(dy) <= (12 - dx) * 0.7
+
+    @Test
+    fun oneColorLogoKeepsDetailsInsideSolidDisc() {
+        // Đĩa đỏ, vòng trắng, nút phát trắng như YouTube Music.
+        val logo = paint { dx, dy, r -> if (r > 48) 0 else if (r in 26.0..31.0 || play(dx, dy)) white else red }
+        val cut = MonoGlyph.cut(logo, 96, 96)!!
+        assertTrue(cut.solidAt(40, 0) && cut.solidAt(0, 20))
+        assertFalse(cut.solidAt(28, 0) || cut.solidAt(0, 0))
+        // Cùng logo nhưng chỉ có vòng trắng ngoài cùng, trên nền đỏ: phần đỏ là nền, vòng và nút phát phải còn.
+        val ring = paint { dx, dy, r -> if (r > 48) 0 else if (r >= 40 || play(dx, dy)) white else red }
+        val open = MonoGlyph.cut(ring, 96, 96, red)!!
+        assertTrue(open.solidAt(43, 0) && open.solidAt(0, 0))
+        assertFalse(open.solidAt(25, 0))
+        // Hai sắc xanh đậm nhạt, không có nét trắng nào.
+        val tonal = paint { dx, dy, r -> if (r > 48) 0 else if (play(dx, dy)) 0xFF113388.toInt() else 0xFF77AAFF.toInt() }
+        assertFalse(MonoGlyph.cut(tonal, 96, 96)!!.solidAt(0, 0))
+    }
+
+    @Test
+    fun oneColorLogoLeavesOtherLogosAlone() {
+        val colors = intArrayOf(0xFFEA4335.toInt(), 0xFF4285F4.toInt(), 0xFFFBBC05.toInt(), 0xFF34A853.toInt())
+        assertNull(MonoGlyph.cut(paint { dx, dy, r -> if (r > 48) 0 else colors[(if (dx < 0) 0 else 1) + (if (dy < 0) 0 else 2)] }, 96, 96))
+        assertNull(MonoGlyph.cut(paint { _, _, r -> if (r > 48) 0 else white }, 96, 96, red))
+        // Nét chính màu trắng có viền màu mảnh.
+        assertNull(MonoGlyph.cut(paint { _, _, r -> if (r > 48) 0 else if (r > 41) red else white }, 96, 96))
+    }
 
     // ---------------------------------------------------------------- gói icon
 
