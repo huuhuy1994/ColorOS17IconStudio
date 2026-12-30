@@ -422,13 +422,32 @@ def so_sanh_goc_kinh():
     start("--es extra_open_package com.google.android.apps.youtube.music", 5); tap("So sánh", wait=4); shot("f5_so_sanh")
 
 
+def nut_tim():
+    """Chạm đúng nút kính lúp trên bàn phím ảo, chạm nhóm icon khi bàn phím đang mở, rồi thử ô tìm trống."""
+    shown = lambda: "mInputShown=true" in sh("dumpsys input_method")
+    for t, name in (("pack", "Zalo"), ("apps", None)):
+        start(wait=6); tab(t, 4); press(by_id("search"), 3); sh("input text 'zalo'" if name else "input text 'you'"); time.sleep(2); shot(f"s_{t}_1", full=True)
+        im = Image.open(f"{OUT}/s_{t}_1.jpg"); d = lambda q: abs(q[0] - q[1]) + abs(q[1] - q[2])
+        pts = [(x, yy) for yy in range(int(H * .80), H - 60, 6) for x in range(960, 1070, 6) if d(im.getpixel((x, yy))) > 60]
+        if not pts: bad("không tìm thấy nút kính lúp trên bàn phím"); continue
+        cx, cy = sum(p[0] for p in pts) // len(pts), sum(p[1] for p in pts) // len(pts); say("nút kính lúp ở", cx, cy); sh(f"input tap {cx} {cy}"); time.sleep(2); shot(f"s_{t}_2"); health("nút kính lúp " + t)
+        ns = [x.get("text") for x in nodes() if rid(x) == "name"]; say(t, "sau khi chạm kính lúp: bàn phím", "còn mở" if shown() else "đã đóng", ns[:6]); check(bool(ns) and (name is None or name in ns), f"Chạm kính lúp trên bàn phím vẫn còn kết quả ({t})", str(ns))
+    start(wait=6); press(by_id("search"), 3); tap("Google", True, wait=2); shot("s_nhom_google", full=True); ns = [x.get("text") for x in nodes() if rid(x) == "name"]; say("chọn nhóm Google khi bàn phím mở:", ns[:8]); health("chọn nhóm khi đang tìm")
+    if shown(): sh("input keyevent 4"); time.sleep(2)
+    if by_id("coverage") is None: sh("input keyevent 4"); time.sleep(2)
+    shot("s_ve_trang_dau"); check(by_id("coverage") is not None, "Thoát ô tìm trống thì phần xem trước hiện lại"); press(by_id("search"), 3); y2 = 1250; [sh(f"input swipe 540 {y2} 540 300 200") for _ in range(4)]; time.sleep(1); shot("s_cuon_khi_tim"); health("cuộn khi đang tìm")
+    if shown(): sh("input keyevent 4"); time.sleep(1)
+    top(); time.sleep(1); shot("s_cuon_ve_dau"); check(by_id("search") is not None, "Cuộn xa rồi về đầu vẫn thấy ô tìm")
+
+
 def main():
     global H
     H = int(re.findall(r"x(\d+)", sh("wm size"))[-1]); say("cao màn hình", H)
     sh("settings put global hide_error_dialogs 1"); time.sleep(25); say(sh(["root"]).strip()); time.sleep(5); sh(["wait-for-device"]); say("quyền:", sh("id -u").strip())
     sh("settings put system font_scale 1.0"); sh("cmd uimode night no"); sh(["logcat", "-G", "16M"]); [sh(["logcat", "-c", "-b", x]) for x in ("main", "crash", "events")]
     PHAN = sys.argv[5] if len(sys.argv) > 5 else "het"
-    if PHAN == "sosanh": viec = (ban_45, len_ban_moi, ban_moi)
+    if PHAN == "nuttim": say(sh(["install", f"{APKS}/moi.apk"], 300).strip()); viec = (nut_tim,)
+    elif PHAN == "sosanh": viec = (ban_45, len_ban_moi, ban_moi)
     else: say(sh(["install", f"{APKS}/moi.apk"], 300).strip()); viec = (so_sanh_goc_kinh, tim_va_bang_icon, goi_ca_may, studio, tien_ich, giao_dien_toi)
     for f in viec: section(f)
     open(f"{OUT}/logcat.txt", "w").write(sh(["logcat", "-d", "-v", "time"])[-600000:])
