@@ -58,8 +58,17 @@ def center(n): a = box(n); return (a[0] + a[2]) // 2, (a[1] + a[3]) // 2
 def rid(n): return n.get("resource-id", "").split("/")[-1]
 
 
-def find(text, exact=False, ns=None):
+H = 2280
+
+
+def seen(n):
+    """Nhìn thấy thật: không nằm sau thanh thẻ ở đáy hay ngoài màn hình."""
+    b = box(n); y = (b[1] + b[3]) // 2; return b[3] > b[1] and b[2] > b[0] and H * .03 < y < H * .97 and (y < H * .845 or rid(n).startswith("tab_") or b[1] > H * .9)
+
+
+def find(text, exact=False, ns=None, everywhere=False):
     for n in ns or nodes():
+        if not everywhere and not seen(n): continue
         for v in (n.get("text", ""), n.get("content-desc", "")):
             if v and (v == text if exact else text.lower() in v.lower()): return n
     return None
@@ -93,7 +102,7 @@ def tab(name, wait=3):
     press(n, wait)
 
 
-def start(extra="", wait=6): r = sh(f"am start -W -n {MAIN} {extra}"); time.sleep(wait); return r
+def start(extra="", wait=6): r = sh(f"am start -S -W -n {MAIN} {extra}"); time.sleep(wait); return r
 
 
 def health(where):
@@ -283,7 +292,7 @@ def tien_ich():
     if tap("Chép mã ứng dụng", scrolls=4, wait=.6): shot("g2_chep_ma", 0); ok("Nút Chép mã ứng dụng bấm được")
     swipe(1500); shot("g3_cuoi_trang"); check(find("4.1.0.45") is not None, "Tiện ích ghi đúng bản 4.1.0.45")
     top(); 
-    if tap("Icon 1×1", wait=4): shot("g4_chon_app_widget"); tap("Clock", wait=5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5) or tap("Add to home screen", need=False, wait=5))
+    if tap("Icon 1×1", wait=4): shot("g4_chon_app_widget"); press(find("Clock", True, everywhere=True), 5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5) or tap("Add to home screen", need=False, wait=5))
     start(wait=4); tab("more"); tap("Thêm thư mục", wait=5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5) or tap("Add to home screen", need=False, wait=5))
     sh("input keyevent 3"); time.sleep(4); shot("g5_man_hinh_chinh"); say("widget:", sh("dumpsys appwidget | grep -i 'provider=.*coloros17' | head -8"))
     sh(f"am start -n {PKG}/com.example.coloros17icon.ui.IconPickerActivity"); time.sleep(4); shot("g6_launcher_chon_icon"); sh("input keyevent 4")
@@ -292,28 +301,30 @@ def tien_ich():
 def giao_dien_toi():
     if API >= 29: sh("cmd uimode night yes"); time.sleep(4); start(wait=6)
     else:
-        start(wait=6); top()
-        for _ in range(2): n = by_id("theme_toggle"); press(n, 4) if n is not None else bad("không thấy nút đổi giao diện")
-    top(); shot("h1_toi_trang_dau"); y = None
-    for _ in range(3):
-        n = find("Trên máy bạn", True)
-        if n is not None and center(n)[1] < 1900: y = center(n)[1]; break
-        swipe(500)
-    for q in ("Tài chính & Công", "Giải trí & Game", "AI & Sáng tạo"):
-        for i in range(7):
+        start(wait=6)
+        for _ in range(2):
+            n = by_id("theme_toggle"); press(n, 4) if n is not None else bad("không thấy nút đổi giao diện")
+    shot("h1_toi_trang_dau")
+    for q, f in (("Tài chính & Công", "nganhang"), ("Giải trí & Game", "game"), ("AI & Sáng tạo", "ai")):
+        start(wait=5); n = find("Trên máy bạn", True)
+        if n is None: bad("không thấy hàng nhóm icon"); continue
+        y = center(n)[1]
+        for _ in range(9):
             n = find(q, True)
-            if n is not None: break
-            sh(f"input swipe {'900 %d 300 %d' % (y, y) if i < 4 else '300 %d 900 %d' % (y, y)} 400"); time.sleep(1)
+            if n is not None and box(n)[2] < 1060: break
+            sh(f"input swipe 800 {y} 400 {y} 500"); time.sleep(1)
         if n is None: bad("không thấy nhóm " + q); continue
-        press(n, 2); f = {"T": "toi_nganhang", "G": "toi_game", "A": "toi_ai"}[q[0]]; swipe(500)
-        for i in range(4): shot(f"h2_{f}_{i}", .4); swipe(1250, 1100, 1900)
-        top(); swipe(300 if find("Trên máy bạn", True) is None else 1); n = find("Trên máy bạn", True) or find(q, True); y = center(n)[1] if n is not None else y
+        press(n, 2); swipe(500)
+        for i in range(5): shot(f"h2_{f}_{i}", .4, full=True); swipe(1250, 1100, 1900)
+        health("nhóm " + q)
     tab("apps", 5); shot("h3_toi_ung_dung"); tab("studio", 4); shot("h4_toi_studio"); tab("more"); shot("h5_toi_tien_ich"); health("giao diện tối")
-    sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); time.sleep(4); tab("pack", 3); shot("h6_toi_xoay_ngang"); sh("settings put system user_rotation 0"); time.sleep(3); health("xoay ngang")
-    sh("cmd uimode night no") if API >= 29 else None
+    sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); time.sleep(5); shot("h6_toi_xoay_ngang"); health("xoay ngang"); sh("settings put system user_rotation 0"); time.sleep(4); health("xoay dọc lại")
+    ok("Đi hết các màn ở giao diện tối và xoay ngang")
 
 
 def main():
+    global H
+    H = int(re.findall(r"x(\d+)", sh("wm size"))[-1]); say("cao màn hình", H)
     sh("settings put global hide_error_dialogs 1"); time.sleep(25); say(sh(["root"]).strip()); time.sleep(5); sh(["wait-for-device"]); say("quyền:", sh("id -u").strip())
     sh("settings put system font_scale 1.0"); sh("cmd uimode night no"); sh(["logcat", "-G", "16M"]); [sh(["logcat", "-c", "-b", x]) for x in ("main", "crash", "events")]
     for f in (len_tu_35, len_tu_v4, danh_sach_616, tim_va_bang_icon, logo_that, goi_ca_may, studio, tien_ich, giao_dien_toi): section(f)
