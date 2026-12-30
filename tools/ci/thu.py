@@ -81,9 +81,9 @@ def press(n, wait=1.2, long=False):
     x, y = center(n); sh(f"input swipe {x} {y} {x} {y} 900" if long else f"input tap {x} {y}"); time.sleep(wait)
 
 
-def tap(text, exact=False, long=False, need=True, wait=1.2, scrolls=0):
+def tap(text, exact=False, long=False, need=True, wait=1.2, scrolls=0, everywhere=False):
     for i in range(scrolls + 1):
-        n = find(text, exact)
+        n = find(text, exact, everywhere=everywhere)
         if n is not None: break
         if i < scrolls: swipe(700)
     if n is None:
@@ -217,14 +217,13 @@ def danh_sach_616():
 
 
 def tim_va_bang_icon():
-    ns = nodes(); n = by_id("search", ns)
-    if n is None: swipe(400); n = by_id("search")
+    start(wait=6); n = by_id("search")
     press(n, 1.5); sh("input text 'H&M'"); time.sleep(2); ns = nodes(); shot("c1_tim_hm"); check(any(rid(x) == "name" and x.get("text") == "H&M" for x in ns), "Tìm H&M ra đúng icon")
     hit = next((x for x in ns if rid(x) == "name" and x.get("text") == "H&M"), None)
     if hit is not None:
         press(hit, 2); 
-        if find("Gán cho một ứng dụng") is None: sh("input keyevent 4"); time.sleep(1); tap("H&M", True, wait=2)
-        shot("c2_bang_hm"); check(find("Gán cho một ứng dụng") is not None, "Mở được bảng của icon H&M"); sh("input keyevent 4")
+        if find("Gán cho một ứng dụng", everywhere=True) is None: sh("input keyevent 4"); time.sleep(1); tap("H&M", True, wait=2)
+        shot("c2_bang_hm"); check(find("Gán cho một ứng dụng", everywhere=True) is not None, "Mở được bảng của icon H&M"); sh("input keyevent 4")
     time.sleep(1); sh(f"am force-stop {PKG}")
 
 
@@ -270,11 +269,26 @@ def goi_ca_may():
     tap("Tạo gói icon cho cả máy", wait=2); t = time.time(); shot("e1_dang_dung", 0)
     while time.time() - t < 120 and "PackageInstallerActivity" not in sh("dumpsys activity activities | grep -m4 -i ResumedActivity"): time.sleep(1)
     say("hộp thoại cài sau", round(time.time() - t), "giây"); shot("e2_hop_thoai_cai", 2)
-    (tap("Install", True, need=False, wait=12) or tap("INSTALL", True, wait=12)); tap("DONE", True, need=False); shot("e3_ap_dung")
+    (tap("Install", True, need=False, wait=12, everywhere=True) or tap("INSTALL", True, wait=12, everywhere=True)); tap("DONE", True, need=False, everywhere=True); shot("e3_ap_dung")
     path = sh("pm path com.example.coloros17icon.pack").strip(); check(path.startswith("package:"), "Tạo và cài được gói cho cả máy", path)
     if path.startswith("package:"): sh(["pull", path.split("package:")[1].splitlines()[0], f"{OUT}/pack.apk"])
-    say(sh(["logcat", "-d", "-s", "IconStudio:*"])[-1500:]); sh("input keyevent 4"); time.sleep(1); start(wait=5); top(); shot("e4_sau_khi_cai")
+    say(sh(["logcat", "-d", "-s", "IconStudio:*"])[-1500:]); start(wait=5); shot("e4_sau_khi_cai")
     check(find("Cập nhật gói icon của máy") is not None, "Nút đổi thành Cập nhật gói icon của máy")
+
+
+def sau_kieu():
+    """Danh sách ứng dụng thật của máy ở cả sáu kiểu kính, để tìm logo mất hình khi đổi sang một màu."""
+    sh(f"am force-stop {PKG}"); x = sh(f"cat {PREFS}"); uid = sh(f"stat -c %u /data/data/{PKG}").strip()
+    for i, p in enumerate(("Clear Glass", "Slate Glass · Khớp", "Slate Glass · Trắng", "Nguyên bản phủ kính", "Theo hình nền")):
+        start("--es extra_open_package com.android.settings", 5); y = None
+        n = find("Clear Glass"); y = center(n)[1]
+        for _ in range(6):
+            n = find(p)
+            if n is not None and box(n)[2] - box(n)[0] > 200: break
+            sh(f"input swipe 800 {y} 420 {y} 500"); time.sleep(1)
+        if n is None: bad("không thấy kiểu " + p); continue
+        press(n, 3); tab("apps", 6); shot(f"i{i}_a", full=True); swipe(1250, 1100, 1900); shot(f"i{i}_b", full=True); health("kiểu " + p)
+    start("--es extra_open_package com.android.settings", 5); tap("Fluid Glass", wait=3)
 
 
 # ---------------------------------------------------------------- các màn còn lại
@@ -283,7 +297,7 @@ def studio():
     start("--es extra_open_package com.android.settings", 5); shot("f1_studio")
     for p, f in (("Clear Glass", "f2_kinh_trong"), ("Slate Glass · Khớp", "f3_slate"), ("Fluid Glass", "f4_fluid")): tap(p, wait=3); shot(f)
     tap("So sánh", wait=4); shot("f5_so_sanh"); tap("Xem một icon", need=False); swipe(1100); shot("f6_tinh_chinh"); swipe(1300); shot("f7_rieng_tung_app"); swipe(1500); shot("f8_cuoi_trang")
-    if tap("Lưu icon vào", scrolls=2, wait=3): (tap("ALLOW", True, need=False, wait=4) or tap("Allow", True, need=False, wait=3))
+    if tap("Lưu icon vào", scrolls=2, wait=3): (tap("ALLOW", True, need=False, wait=4, everywhere=True) or tap("Allow", True, need=False, wait=3, everywhere=True))
     time.sleep(2); check("coloros17.png" in sh("ls /sdcard/Pictures/ColorOS17Icons"), "Lưu được icon vào Thư viện")
 
 
@@ -292,8 +306,8 @@ def tien_ich():
     if tap("Chép mã ứng dụng", scrolls=4, wait=.6): shot("g2_chep_ma", 0); ok("Nút Chép mã ứng dụng bấm được")
     swipe(1500); shot("g3_cuoi_trang"); check(find("4.1.0.45") is not None, "Tiện ích ghi đúng bản 4.1.0.45")
     top(); 
-    if tap("Icon 1×1", wait=4): shot("g4_chon_app_widget"); press(find("Clock", True, everywhere=True), 5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5) or tap("Add to home screen", need=False, wait=5))
-    start(wait=4); tab("more"); tap("Thêm thư mục", wait=5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5) or tap("Add to home screen", need=False, wait=5))
+    if tap("Icon 1×1", wait=4): shot("g4_chon_app_widget"); press(find("Clock", True, everywhere=True), 5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5, everywhere=True) or tap("Add to home screen", need=False, wait=5, everywhere=True))
+    start(wait=4); tab("more"); tap("Thêm thư mục", wait=5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5, everywhere=True) or tap("Add to home screen", need=False, wait=5, everywhere=True))
     sh("input keyevent 3"); time.sleep(4); shot("g5_man_hinh_chinh"); say("widget:", sh("dumpsys appwidget | grep -i 'provider=.*coloros17' | head -8"))
     sh(f"am start -n {PKG}/com.example.coloros17icon.ui.IconPickerActivity"); time.sleep(4); shot("g6_launcher_chon_icon"); sh("input keyevent 4")
 
@@ -327,7 +341,7 @@ def main():
     H = int(re.findall(r"x(\d+)", sh("wm size"))[-1]); say("cao màn hình", H)
     sh("settings put global hide_error_dialogs 1"); time.sleep(25); say(sh(["root"]).strip()); time.sleep(5); sh(["wait-for-device"]); say("quyền:", sh("id -u").strip())
     sh("settings put system font_scale 1.0"); sh("cmd uimode night no"); sh(["logcat", "-G", "16M"]); [sh(["logcat", "-c", "-b", x]) for x in ("main", "crash", "events")]
-    for f in (len_tu_35, len_tu_v4, danh_sach_616, tim_va_bang_icon, logo_that, goi_ca_may, studio, tien_ich, giao_dien_toi): section(f)
+    for f in (len_tu_35, len_tu_v4, danh_sach_616, tim_va_bang_icon, logo_that, sau_kieu, goi_ca_may, studio, tien_ich, giao_dien_toi): section(f)
     open(f"{OUT}/logcat.txt", "w").write(sh(["logcat", "-d", "-v", "time"])[-600000:])
 
 
