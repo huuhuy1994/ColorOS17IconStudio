@@ -1,4 +1,4 @@
-name: Chay thu ban 45 tren may ao (tam thoi)
+name: Chay thu ban sua ba loi tren may ao (tam thoi)
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   thu:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       matrix:
@@ -31,17 +31,22 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Lay dung ban dung so 45 va hai ban cu
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Kiem thu va dung ban sua
+        run: GITHUB_RUN_NUMBER=99 gradle :app:testDebugUnitTest :app:assembleRelease --stacktrace
+      - name: Lay ban dung so 45
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           mkdir -p /tmp/out /tmp/apk
-          for p in "moi 18215883142" "v4 18061367023" "v35 17311976238"; do
+          for p in "cu45 18215883142"; do
             set -- $p
             gh api repos/${{ github.repository }}/actions/artifacts/$2/zip > /tmp/$1.zip
             mkdir -p /tmp/x$1 && unzip -o -q /tmp/$1.zip -d /tmp/x$1
             find /tmp/x$1 -name '*.apk' | tee -a /tmp/out/apk.txt
             cp "$(find /tmp/x$1 -name '*.apk' | head -1)" /tmp/apk/$1.apk
           done
+          cp app/build/outputs/apk/release/app-release.apk /tmp/apk/moi.apk
           sha256sum /tmp/apk/*.apk | tee -a /tmp/out/apk.txt
       - name: Ung dung gia de thu logo
         run: python3 tools/ci/stubs.py /tmp/stubs

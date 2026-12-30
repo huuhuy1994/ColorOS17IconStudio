@@ -30,6 +30,28 @@ def loose():
     im = Image.new("RGBA", (192, 192)); d = ImageDraw.Draw(im); d.ellipse((20, 20, 110, 110), fill="#E0218A"); d.rectangle((86, 86, 172, 172), fill="#0A84FF"); return im
 
 
+def disc(size, r, body, mark, ring=True):
+    """Đĩa tròn đặc, bên trong có vòng và hình tam giác màu khác: loại logo dễ thành khối trơn khi tô một màu."""
+    k = 4; c = size * k / 2; im = Image.new("RGBA", (size * k, size * k)); d = ImageDraw.Draw(im); o = lambda q, f: d.ellipse((c - q * k, c - q * k, c + q * k, c + q * k), fill=f)
+    o(r, body)
+    if ring: o(r * .57, mark); o(r * .51, body)
+    d.polygon([(c - r * .15 * k, c - r * .27 * k), (c - r * .15 * k, c + r * .27 * k), (c + r * .29 * k, c)], fill=mark); return im.resize((size, size), Image.LANCZOS)
+
+
+def disc_white(): return disc(192, 92, "#D81E3A", "#FFFFFF")
+def disc_dark(): return disc(192, 92, "#1DB45A", "#141414")
+def disc_tonal(): return disc(192, 92, "#77AAFF", "#113388")
+def disc_edge():
+    """Vòng trắng ở ngoài cùng, trong lòng cùng màu với nền."""
+    im = Image.new("RGBA", (192, 192), "#5B2BD8"); d = ImageDraw.Draw(im); d.ellipse((30, 30, 162, 162), fill="#FFFFFF"); d.ellipse((42, 42, 150, 150), fill="#5B2BD8"); d.polygon([(82, 66), (82, 126), (132, 96)], fill="#FFFFFF"); return im
+def quarters():
+    im = Image.new("RGBA", (192, 192)); d = ImageDraw.Draw(im)
+    for i, c in enumerate(("#EA4335", "#4285F4", "#FBBC05", "#34A853")): d.pieslice((6, 6, 186, 186), i * 90, i * 90 + 90, fill=c)
+    return im
+def rimmed():
+    im = Image.new("RGBA", (192, 192)); d = ImageDraw.Draw(im); d.rounded_rectangle((20, 6, 172, 186), 40, fill="#00B8C4"); d.rounded_rectangle((30, 16, 162, 176), 32, fill="#FFFFFF"); return im
+
+
 ADAPT = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/bg"/><foreground android:drawable="@drawable/fg"/></adaptive-icon>'
 # tên, nhãn, gói, màn hình, kiểu icon
 APPS = [
@@ -45,6 +67,16 @@ APPS = [
     ("momo", "Thu 10 MoMo hong anh", "com.mservice.momotransfer", "com.mservice.MainActivity", "badimg"),
     ("la1", "Thu 11 app la", "vn.thu.la", "vn.thu.la.Main", "adaptive:#2E7D32"),
     ("la2", "Thu 12 app la hong anh", "vn.thu.lahong", "vn.thu.lahong.Main", "badimg"),
+    ("dia1", "Thu 13 dia do vong trang", "vn.thu.dia1", "vn.thu.dia1.Main", "adaptive:#FFFFFF:disc"),
+    ("dia2", "Thu 14 dia do kieu cu", "vn.thu.dia2", "vn.thu.dia2.Main", "disc_white"),
+    ("dia3", "Thu 15 dia xanh net den", "vn.thu.dia3", "vn.thu.dia3.Main", "disc_dark"),
+    ("dia4", "Thu 16 dia hai sac xanh", "vn.thu.dia4", "vn.thu.dia4.Main", "disc_tonal"),
+    ("dia5", "Thu 17 vong trang nen tim", "vn.thu.dia5", "vn.thu.dia5.Main", "disc_edge"),
+    ("bon", "Thu 18 bon mau", "vn.thu.bon", "vn.thu.bon.Main", "quarters"),
+    ("vien", "Thu 19 trang vien mau", "vn.thu.vien", "vn.thu.vien.Main", "rimmed"),
+    ("la3", "Thu 20 app la trong suot", "vn.thu.latrong", "vn.thu.latrong.Main", "blank"),
+    ("la4", "Thu 21 app la khong icon", "vn.thu.lakhong", "vn.thu.lakhong.Main", "none"),
+    ("la5", "Thu 22 adaptive trong suot", "vn.thu.larong", "vn.thu.larong.Main", "adaptive:#00000000:blank"),
 ]
 random.seed(1)
 JUNK = bytes(random.randrange(256) for _ in range(900))
@@ -53,11 +85,11 @@ for n, label, pkg, act, kind in APPS:
     icon = 'android:icon="@drawable/ic"'; open(r + "/values/s.xml", "w").write('<resources><string name="x">x</string></resources>')
     if kind.startswith("adaptive"):
         os.makedirs(r + "/drawable-anydpi-v26"); open(r + "/drawable-anydpi-v26/ic.xml", "w").write(ADAPT)
-        im = fg()
+        im = disc(Z, 120, "#E81010", "#FFFFFF") if kind.endswith(":disc") else Image.new("RGBA", (Z, Z)) if kind.endswith(":blank") else fg()
         if kind.endswith("#FFFFFF"):
             px = im.load(); [px.__setitem__((x, y), (0, 104, 255, 255)) for x in range(Z) for y in range(Z) if px[x, y][:3] == (255, 255, 255) and px[x, y][3]]
         im.save(r + "/drawable-nodpi/fg.png"); open(r + "/values/c.xml", "w").write(f'<resources><color name="bg">{kind.split(":")[1]}</color></resources>')
-    elif kind in ("square", "circle", "loose"): globals()[kind]().save(r + "/drawable-nodpi/ic.png")
+    elif kind in globals(): globals()[kind]().save(r + "/drawable-nodpi/ic.png")
     elif kind == "blank": Image.new("RGBA", (192, 192)).save(r + "/drawable-nodpi/ic.png")
     elif kind == "flat": Image.new("RGBA", (192, 192), "#30C060").save(r + "/drawable-nodpi/ic.png")
     elif kind == "none": icon = ""

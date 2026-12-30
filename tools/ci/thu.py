@@ -1,4 +1,4 @@
-"""Chạy thử bản dựng số 45 trên máy ảo: cài đè từ hai bản cũ, đi qua mọi màn hình, đọc đủ 616 icon, thử logo thật, chụp ảnh và bắt lỗi."""
+"""Chạy thử bản sửa ba lỗi trên máy ảo: chụp bản 45 trước, cài bản mới đè lên, chụp lại đúng các chỗ đó rồi thử tìm icon, logo hỏng và gói cho cả máy."""
 import re, subprocess, sys, time, os, json, glob, traceback
 import xml.etree.ElementTree as ET
 from PIL import Image
@@ -235,7 +235,7 @@ THU = [("com.google.android.youtube", "youtube"), ("com.android.chrome", "chrome
 
 def grid(name):
     pages = []
-    for i in range(6):
+    for i in range(12):
         ns = nodes(); cur = []; ic = None
         for n in ns:
             if rid(n) == "icon": ic = box(n)
@@ -303,7 +303,7 @@ def studio():
 def tien_ich():
     tab("more"); shot("g1_tien_ich")
     if tap("Chép mã ứng dụng", scrolls=4, wait=.6): shot("g2_chep_ma", 0); ok("Nút Chép mã ứng dụng bấm được")
-    swipe(1500); shot("g3_cuoi_trang"); check(find("4.1.0.45") is not None, "Tiện ích ghi đúng bản 4.1.0.45")
+    swipe(1500); shot("g3_cuoi_trang"); check(find("4.1.0.99") is not None, "Tiện ích ghi đúng bản 4.1.0.99")
     top(); 
     if tap("Icon 1×1", wait=4): shot("g4_chon_app_widget"); press(find("Clock", True, everywhere=True), 5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5, everywhere=True) or tap("Add to home screen", need=False, wait=5, everywhere=True))
     start(wait=4); tab("more"); tap("Thêm thư mục", wait=5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5, everywhere=True) or tap("Add to home screen", need=False, wait=5, everywhere=True))
@@ -335,13 +335,101 @@ def giao_dien_toi():
     ok("Đi hết các màn ở giao diện tối và xoay ngang")
 
 
+# ---------------------------------------------------------------- bản 45 và bản sửa, chụp cùng một chỗ
+
+KIEU = (("Fluid Glass", "fluid"), ("Clear Glass", "trong"), ("Slate Glass · Khớp", "khop"), ("Slate Glass · Trắng", "trang"), ("Nguyên bản phủ kính", "goc"), ("Theo hình nền", "nen"))
+
+
+def chon_kieu(p):
+    start("--es extra_open_package com.android.settings", 5); n = None
+    for back in (420, 1100):
+        base = next((x for x in (find(q) for q, _ in KIEU) if x is not None), None)
+        if base is None: break
+        y = center(base)[1]
+        for _ in range(7):
+            n = find(p)
+            if n is not None and box(n)[2] - box(n)[0] > 200: press(n, 3); return True
+            sh(f"input swipe {800 if back == 420 else 300} {y} {back if back == 420 else 760} {y} 500"); time.sleep(1)
+    bad("không chọn được kiểu " + p); return False
+
+
+def moi_kieu(pre):
+    for p, f in KIEU:
+        if not chon_kieu(p): continue
+        tab("apps", 6); say(pre, p, grid(f"{pre}_{f}")); health(f"{pre} kiểu {p}")
+
+
+def vi_tri_ban_phim():
+    x = sh("dumpsys window windows"); i = x.find("InputMethod}"); 
+    m = re.findall(r"touchable region=SkRegion\(\((\d+),(\d+),(\d+),(\d+)\)", x[i:i + 6000]) if i >= 0 else []
+    return x[i:i + 6000] if not m else m
+
+
+def ban_phim(pre, moi):
+    start(wait=7); shot(pre + "_0_mo_app"); check(by_id("coverage") is not None, pre + ": mở app thấy phần xem trước")
+    n = by_id("search"); press(n, 3); shot(pre + "_1_cham_o_tim", full=True); say("bàn phím hiện:", re.findall(r"mInputShown=\w+", sh("dumpsys input_method"))); say("vùng bàn phím:", str(vi_tri_ban_phim())[:300])
+    sh("input text 'zalo'"); time.sleep(3); shot(pre + "_2_go_zalo", full=True); ns = nodes(); say("ô tìm:", [box(x) for x in ns if rid(x) == "search"], "kết quả:", [(x.get("text"), box(x)) for x in ns if rid(x) == "name"][:8])
+    sh("input keyevent 4"); shot(pre + "_3_dong_ban_phim", 2); health(pre + " tìm icon")
+    if not moi: sh(f"am force-stop {PKG}"); return
+    names = [x.get("text") for x in nodes() if rid(x) == "name"]; check("Zalo" in names, "Đóng bàn phím vẫn còn kết quả tìm", str(names))
+    sh("input keyevent 4"); shot(pre + "_4_quay_lai", 2); ns = nodes()
+    check(by_id("coverage", ns) is not None and (by_id("search", ns) is None or "zalo" not in by_id("search", ns).get("text", "")), "Bấm quay lại thì phần xem trước hiện lại, ô tìm trống")
+    press(by_id("search"), 3); sh("input keyevent 4"); shot(pre + "_5_cham_roi_dong", 2); say("chạm ô tìm rồi đóng bàn phím, phần xem trước", "hiện lại" if by_id("coverage") is not None else "chưa hiện lại")
+    if by_id("coverage") is None: sh("input keyevent 4"); time.sleep(2); check(by_id("coverage") is not None, "Quay lại lần hai thì phần xem trước hiện lại")
+    press(by_id("search"), 3); sh("input text 'ngan'"); time.sleep(2); shot(pre + "_6_go_ngan"); hit = next((x for x in nodes() if rid(x) == "name"), None)
+    if hit is not None:
+        press(hit, 3)
+        if find("Gán cho một ứng dụng", everywhere=True) is None: shot(pre + "_7_cham_lan_mot"); press(hit, 3)
+        shot(pre + "_7_mo_icon"); check(find("Gán cho một ứng dụng", everywhere=True) is not None, "Chạm kết quả khi đang tìm mở được bảng của icon"); sh("input keyevent 4"); time.sleep(2)
+        if find("Gán cho một ứng dụng", everywhere=True) is not None: sh("input keyevent 4"); time.sleep(2)
+    shot(pre + "_8_dong_bang"); sh("input keyevent 66"); time.sleep(1); start(wait=6); press(by_id("search"), 3); sh("input text 'zalo'"); time.sleep(2); sh("input keyevent 66"); time.sleep(2); shot(pre + "_9_phim_tim")
+    say("nút Tìm trên bàn phím:", re.findall(r"mInputShown=\w+", sh("dumpsys input_method")))
+    if "mInputShown=true" in sh("dumpsys input_method"): sh("input keyevent 4"); time.sleep(2)
+    tab("apps", 4); shot(pre + "_10_sang_ung_dung"); tab("pack", 3); shot(pre + "_11_ve_bo_icon"); swipe(900); shot(pre + "_12_cuon")
+    top(); sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); time.sleep(5); n = by_id("search")
+    if n is not None: press(n, 3)
+    shot(pre + "_13_xoay_ngang"); health("xoay khi đang tìm"); sh("input keyevent 4"); time.sleep(1); sh("settings put system user_rotation 0"); time.sleep(4); shot(pre + "_14_xoay_lai"); health("xoay lại")
+
+
+def tim_ung_dung(pre):
+    start(wait=6); tab("apps", 5); press(by_id("search"), 3); sh("input text 'thu'"); time.sleep(3); shot(pre + "_ung_dung_tim", full=True); say(pre, "tìm trong Ứng dụng:", [x.get("text") for x in nodes() if rid(x) == "name"][:8])
+    sh("input keyevent 4"); time.sleep(1); shot(pre + "_ung_dung_dong_phim"); health(pre + " tìm trong Ứng dụng"); sh(f"am force-stop {PKG}")
+
+
+def ban_45():
+    for f in sorted(glob.glob(f"{STUBS}/*.apk")):
+        r = sh(["install", f], 120).strip()
+        if "Success" not in r: say("ứng dụng giả không cài được:", f, r)
+    say(sh(["install", f"{APKS}/cu45.apk"], 300).strip()); say("bản cũ", ver()); start(wait=9)
+    ban_phim("k45", False); tim_ung_dung("k45"); moi_kieu("b45")
+
+
+def len_ban_moi():
+    chon_kieu("Clear Glass"); tab("more"); tap("Lưu kiểu hiện tại", scrolls=3, wait=2); sh("input text 'Ho%sso%s45'"); time.sleep(1); tap("Lưu", True, wait=2); tap("1024 px", True, need=False, scrolls=2)
+    sh("input keyevent 3"); time.sleep(3); sh(f"am force-stop {PKG}"); before = prefs()
+    say(sh(["install", "-r", f"{APKS}/moi.apk"], 300).strip()); check(ver() and ver()[0].endswith(".99"), "Cài bản sửa đè lên bản 45", str(ver()))
+    say(start(wait=9)); shot("n0_len_tu_45"); health("lên bản sửa"); so_sanh(before, prefs(), "45", [k for k in before if k != "known_packages"])
+
+
+def ban_moi():
+    ban_phim("kmoi", True); tim_ung_dung("kmoi"); moi_kieu("moi")
+    chon_kieu("Fluid Glass")
+    for pkg, n in THU + [("com.google.android.apps.youtube.music", "ytm"), ("vn.thu.dia1", "dia_do"), ("vn.thu.latrong", "app_la_trong_suot"), ("vn.thu.lakhong", "app_la_khong_icon"), ("vn.thu.larong", "adaptive_rong")]:
+        if f"package:{pkg}" not in sh(f"pm list packages {pkg}").split(): say("máy ảo không có", pkg); continue
+        start(f"--es extra_open_package {pkg}", 4); shot("d2_" + n, .2); health("mở " + pkg)
+
+
+def so_sanh_goc_kinh():
+    start("--es extra_open_package com.google.android.apps.youtube.music", 5); tap("So sánh", wait=4); shot("f5_so_sanh")
+
+
 def main():
     global H
     H = int(re.findall(r"x(\d+)", sh("wm size"))[-1]); say("cao màn hình", H)
     sh("settings put global hide_error_dialogs 1"); time.sleep(25); say(sh(["root"]).strip()); time.sleep(5); sh(["wait-for-device"]); say("quyền:", sh("id -u").strip())
     sh("settings put system font_scale 1.0"); sh("cmd uimode night no"); sh(["logcat", "-G", "16M"]); [sh(["logcat", "-c", "-b", x]) for x in ("main", "crash", "events")]
     say(sh(["install", f"{APKS}/moi.apk"], 300).strip()); start(wait=9)
-    for f in (tim_va_bang_icon,): section(f)
+    for f in (ban_45, len_ban_moi, ban_moi, so_sanh_goc_kinh, tim_va_bang_icon, goi_ca_may, studio, tien_ich, giao_dien_toi): section(f)
     open(f"{OUT}/logcat.txt", "w").write(sh(["logcat", "-d", "-v", "time"])[-600000:])
 
 
