@@ -1,0 +1,3 @@
+/tmp/xcu45/ColorOS17-IconStudio-v4.1.0.45.apk
+e385e6ca700194956eec7e6c069d94f22fbfe04bfa85be31d3ec7e37767c1846  /tmp/apk/cu45.apk
+e6851c43343da832f519a83fe83e8b9926206b8cb238968dc197d40b05470bed  /tmp/apk/moi.apk
