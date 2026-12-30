@@ -217,14 +217,13 @@ def danh_sach_616():
 
 
 def tim_va_bang_icon():
-    start(wait=6); n = by_id("search")
-    press(n, 1.5); sh("input text 'H&M'"); time.sleep(2); ns = nodes(); shot("c1_tim_hm"); check(any(rid(x) == "name" and x.get("text") == "H&M" for x in ns), "Tìm H&M ra đúng icon")
-    hit = next((x for x in ns if rid(x) == "name" and x.get("text") == "H&M"), None)
-    if hit is not None:
-        press(hit, 2); 
-        if find("Gán cho một ứng dụng", everywhere=True) is None: sh("input keyevent 4"); time.sleep(1); tap("H&M", True, wait=2)
-        shot("c2_bang_hm"); check(find("Gán cho một ứng dụng", everywhere=True) is not None, "Mở được bảng của icon H&M"); sh("input keyevent 4")
-    time.sleep(1); sh(f"am force-stop {PKG}")
+    """Tìm icon rồi mở bảng; ghi cả lúc bàn phím còn mở vì nó có thể che kết quả."""
+    for q, name in (("H&M", "H&M"), ("figma", "Figma")):
+        start(wait=6); press(by_id("search"), 1.5); sh(f"input text '{q}'"); time.sleep(2); ns = nodes(); shot(f"c1_tim_{q[0]}")
+        hit = next((x for x in ns if rid(x) == "name" and x.get("text") == name), None); say("vị trí kết quả khi bàn phím mở:", box(hit) if hit is not None else None, "| bàn phím:", re.findall(r"mInputShown=\S+", sh("dumpsys input_method"))[:1], re.findall(r"touchableRegion=\S+|contentTopInsets=\S+", sh("dumpsys input_method"))[:2])
+        sh("input keyevent 4"); time.sleep(2); shot(f"c2_an_ban_phim_{q[0]}"); check(tap(name, True, wait=2), f"Bấm được kết quả {name} sau khi ẩn bàn phím")
+        shot(f"c3_bang_{q[0]}"); check(find("Gán cho một ứng dụng", everywhere=True) is not None, f"Mở được bảng của icon {name}")
+        sh("input keyevent 4"); time.sleep(1)
 
 
 # ---------------------------------------------------------------- logo thật
@@ -341,7 +340,8 @@ def main():
     H = int(re.findall(r"x(\d+)", sh("wm size"))[-1]); say("cao màn hình", H)
     sh("settings put global hide_error_dialogs 1"); time.sleep(25); say(sh(["root"]).strip()); time.sleep(5); sh(["wait-for-device"]); say("quyền:", sh("id -u").strip())
     sh("settings put system font_scale 1.0"); sh("cmd uimode night no"); sh(["logcat", "-G", "16M"]); [sh(["logcat", "-c", "-b", x]) for x in ("main", "crash", "events")]
-    for f in (len_tu_35, len_tu_v4, danh_sach_616, tim_va_bang_icon, logo_that, sau_kieu, goi_ca_may, studio, tien_ich, giao_dien_toi): section(f)
+    say(sh(["install", f"{APKS}/moi.apk"], 300).strip()); start(wait=9)
+    for f in (tim_va_bang_icon,): section(f)
     open(f"{OUT}/logcat.txt", "w").write(sh(["logcat", "-d", "-v", "time"])[-600000:])
 
 

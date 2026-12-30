@@ -61,6 +61,6 @@ jobs:
           cd /tmp/out
           git init -q
           git config user.name ci && git config user.email ci@users.noreply.github.com
-          git checkout -q -b claude/ket-qua-45-${{ matrix.api }}
+          git checkout -q -b claude/ket-qua-45b-${{ matrix.api }}
           git add -A && git commit -qm "ket qua chay thu ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/ket-qua-45-${{ matrix.api }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" claude/ket-qua-45b-${{ matrix.api }}
