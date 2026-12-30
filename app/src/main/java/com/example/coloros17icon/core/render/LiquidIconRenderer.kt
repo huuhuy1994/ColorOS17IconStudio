@@ -394,7 +394,12 @@ object LiquidIconRenderer {
         else -> null
     }
 
-    private fun drawGlyph(canvas: Canvas, f: Frame, src: Bitmap, art: IconArt, cfg: RenderConfig, look: Look) {
+    private fun drawGlyph(canvas: Canvas, f: Frame, glyph: Bitmap, art: IconArt, cfg: RenderConfig, look: Look) {
+        val darkTile = look.dark || cfg.preset.style == TileStyle.CLEAR
+        val style = if (art.isDarkGlyph && darkTile && cfg.glyphStyle != GlyphStyle.MONO_TINT) GlyphStyle.WHITE_3D else cfg.glyphStyle
+        val whiteCatalogGlyph = art.framed && art.tone != IconTone.LIGHT
+        val oneColor = style == GlyphStyle.WHITE_3D || style == GlyphStyle.MONO_TINT
+        val src = if (oneColor && !whiteCatalogGlyph) art.flatGlyph ?: glyph else glyph
         val scale = cfg.glyphScalePct.coerceIn(45, 96)
         val dst = if (art.framed) {
             val side = f.size * scale / FRAMED_SCALE
@@ -410,9 +415,6 @@ object LiquidIconRenderer {
         drawBitmapShadow(canvas, scaled, dst, f.size, cfg, look)
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        val darkTile = look.dark || cfg.preset.style == TileStyle.CLEAR
-        val style = if (art.isDarkGlyph && darkTile && cfg.glyphStyle != GlyphStyle.MONO_TINT) GlyphStyle.WHITE_3D else cfg.glyphStyle
-        val whiteCatalogGlyph = art.framed && art.tone != IconTone.LIGHT
         paint.colorFilter = when (style) {
             GlyphStyle.WHITE_3D -> if (whiteCatalogGlyph) null else PorterDuffColorFilter(0xFFF7FAFF.toInt(), PorterDuff.Mode.SRC_IN)
             GlyphStyle.MONO_TINT -> PorterDuffColorFilter(

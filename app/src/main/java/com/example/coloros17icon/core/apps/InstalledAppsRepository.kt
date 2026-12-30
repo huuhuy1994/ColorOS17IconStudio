@@ -109,23 +109,27 @@ object InstalledAppsRepository {
     fun userFor(context: Context, serial: Long): UserHandle? =
         if (serial < 0) Process.myUserHandle() else context.getSystemService(UserManager::class.java).getUserForSerialNumber(serial)
 
-    /** Ứng dụng có khai báo biểu tượng riêng; nếu không, Android trả về hình người máy mặc định. */
-    fun hasOwnIcon(context: Context, app: InstalledAppItem): Boolean =
-        runCatching { context.packageManager.getActivityInfo(ComponentName(app.packageName, app.activityName), 0).iconResource != 0 }.getOrDefault(true)
+    /** Biểu tượng gốc; ứng dụng không có hoặc không đọc được thì là hình người máy mặc định của Android. */
+    fun loadDrawable(context: Context, app: InstalledAppItem): Drawable = ownDrawable(context, app) ?: context.packageManager.defaultActivityIcon
 
-    /** Biểu tượng gốc theo đúng Activity, không phải theo gói: Điện thoại và Danh bạ cùng gói vẫn khác nhau. */
-    fun loadDrawable(context: Context, app: InstalledAppItem): Drawable? {
+    /**
+     * Biểu tượng gốc theo đúng Activity, không phải theo gói: Điện thoại và Danh bạ cùng gói vẫn khác nhau.
+     * Trả về null nếu ứng dụng không khai báo biểu tượng hoặc tệp hình bị hỏng.
+     */
+    fun ownDrawable(context: Context, app: InstalledAppItem): Drawable? {
         val pm = context.packageManager
         val cn = ComponentName(app.packageName, app.activityName)
         runCatching {
             val ai = pm.getActivityInfo(cn, 0)
-            val id = ai.iconResource
-            if (id != 0) {
-                @Suppress("DEPRECATION")
-                pm.getResourcesForApplication(ai.applicationInfo).getDrawableForDensity(id, DisplayMetrics.DENSITY_XXXHIGH, null)?.let { return it }
+            val res = pm.getResourcesForApplication(ai.applicationInfo)
+            for (id in setOf(ai.iconResource, ai.applicationInfo.icon)) {
+                if (id == 0) continue
+                // getActivityIcon trả về hình người máy khi tệp hỏng, nên chỉ đọc thẳng từ tài nguyên. Mật độ 0 là của máy.
+                for (density in intArrayOf(DisplayMetrics.DENSITY_XXXHIGH, 0)) {
+                    runCatching { res.getDrawableForDensity(id, density, null) }.getOrNull()?.let { return it }
+                }
             }
         }
-        runCatching { return pm.getActivityIcon(cn) }
         if (app.isCloned) {
             runCatching {
                 val user = userFor(context, app.userSerial) ?: return@runCatching
@@ -133,7 +137,7 @@ object InstalledAppsRepository {
                 la.getActivityList(app.packageName, user).firstOrNull()?.getIcon(DisplayMetrics.DENSITY_XXXHIGH)?.let { return it }
             }
         }
-        return try { pm.getApplicationIcon(app.packageName) } catch (_: PackageManager.NameNotFoundException) { null }
+        return null
     }
 
     private val FAVORITES = listOf(

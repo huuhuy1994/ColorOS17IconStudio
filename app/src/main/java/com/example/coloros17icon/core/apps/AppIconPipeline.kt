@@ -45,13 +45,15 @@ object AppIconPipeline {
         return art?.also { arts.put(key, it) }
     }
 
-    /** Logo thật trên máy. Ứng dụng không có logo riêng, logo trống hoặc không đọc được thì lùi về icon vẽ sẵn. */
+    /**
+     * Logo thật trên máy. Ứng dụng không có logo riêng, logo trống hoặc không đọc được thì lùi về icon vẽ sẵn,
+     * không có icon vẽ sẵn mới dùng hình mặc định của Android.
+     */
     private fun realLogo(context: Context, app: InstalledAppItem): IconArt? {
-        val drawn = IconCatalog.get(context).find(app.packageName, app.activityName)
-        val real = if (drawn != null && !InstalledAppsRepository.hasOwnIcon(context, app)) null
-        else runCatching { InstalledAppsRepository.loadDrawable(context, app)?.let { UniversalIconNormalizer.analyze(it, app.isGame) } }.getOrNull()
-        if (drawn == null || real != null && !UniversalIconNormalizer.isBlank(real)) return real
-        return IconCatalog.art(context, drawn) ?: real
+        val own = runCatching { InstalledAppsRepository.ownDrawable(context, app)?.let { UniversalIconNormalizer.analyze(it, app.isGame) } }.getOrNull()
+        if (own != null && !UniversalIconNormalizer.isBlank(own)) return own
+        val drawn = IconCatalog.get(context).find(app.packageName, app.activityName)?.let { IconCatalog.art(context, it) }
+        return drawn ?: own ?: UniversalIconNormalizer.analyze(context.packageManager.defaultActivityIcon, false)
     }
 
     fun render(
