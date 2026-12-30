@@ -221,7 +221,7 @@ def tim_va_bang_icon():
     for q, name in (("H&M", "H&M"), ("figma", "Figma")):
         start(wait=6); press(by_id("search"), 1.5); sh(f"input text '{q}'"); time.sleep(2); ns = nodes(); shot(f"c1_tim_{q[0]}")
         hit = next((x for x in ns if rid(x) == "name" and x.get("text") == name), None); say("vị trí kết quả khi bàn phím mở:", box(hit) if hit is not None else None, "| bàn phím:", re.findall(r"mInputShown=\S+", sh("dumpsys input_method"))[:1], re.findall(r"touchableRegion=\S+|contentTopInsets=\S+", sh("dumpsys input_method"))[:2])
-        sh("input keyevent 4"); time.sleep(2); shot(f"c2_an_ban_phim_{q[0]}"); check(tap(name, True, wait=2), f"Bấm được kết quả {name} sau khi ẩn bàn phím")
+        sh("input keyevent 4"); time.sleep(2); shot(f"c2_an_ban_phim_{q[0]}"); hit = next((x for x in nodes() if rid(x) == "name" and x.get("text") == name), None); check(hit is not None, f"Thấy kết quả {name} sau khi ẩn bàn phím"); press(hit, 3) if hit is not None else None
         shot(f"c3_bang_{q[0]}"); check(find("Gán cho một ứng dụng", everywhere=True) is not None, f"Mở được bảng của icon {name}")
         sh("input keyevent 4"); time.sleep(1)
 
@@ -386,9 +386,8 @@ def ban_phim(pre, moi):
     say("nút Tìm trên bàn phím:", re.findall(r"mInputShown=\w+", sh("dumpsys input_method")))
     if "mInputShown=true" in sh("dumpsys input_method"): sh("input keyevent 4"); time.sleep(2)
     tab("apps", 4); shot(pre + "_10_sang_ung_dung"); tab("pack", 3); shot(pre + "_11_ve_bo_icon"); swipe(900); shot(pre + "_12_cuon")
-    top(); sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); time.sleep(5); n = by_id("search")
-    if n is not None: press(n, 3)
-    shot(pre + "_13_xoay_ngang"); health("xoay khi đang tìm"); sh("input keyevent 4"); time.sleep(1); sh("settings put system user_rotation 0"); time.sleep(4); shot(pre + "_14_xoay_lai"); health("xoay lại")
+    start(wait=6); press(by_id("search"), 3); sh("input text 'zalo'"); time.sleep(2); sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); time.sleep(5)
+    shot(pre + "_13_xoay_ngang"); health("xoay khi đang tìm"); sh("settings put system user_rotation 0"); time.sleep(4); shot(pre + "_14_xoay_lai"); check(PKG in sh("dumpsys activity activities | grep -m4 -i ResumedActivity"), "Xoay máy khi đang tìm vẫn ở trong ứng dụng"); health("xoay lại")
 
 
 def tim_ung_dung(pre):
@@ -400,7 +399,7 @@ def ban_45():
     for f in sorted(glob.glob(f"{STUBS}/*.apk")):
         r = sh(["install", f], 120).strip()
         if "Success" not in r: say("ứng dụng giả không cài được:", f, r)
-    say(sh(["install", f"{APKS}/cu45.apk"], 300).strip()); say("bản cũ", ver()); start(wait=9)
+    say(sh(["install", f"{APKS}/cu45.apk"], 300).strip()); check(ver() and ver()[0].endswith(".45"), "Cài được bản 45 để so", str(ver())); start(wait=9)
     ban_phim("k45", False); tim_ung_dung("k45"); moi_kieu("b45")
 
 
@@ -428,8 +427,10 @@ def main():
     H = int(re.findall(r"x(\d+)", sh("wm size"))[-1]); say("cao màn hình", H)
     sh("settings put global hide_error_dialogs 1"); time.sleep(25); say(sh(["root"]).strip()); time.sleep(5); sh(["wait-for-device"]); say("quyền:", sh("id -u").strip())
     sh("settings put system font_scale 1.0"); sh("cmd uimode night no"); sh(["logcat", "-G", "16M"]); [sh(["logcat", "-c", "-b", x]) for x in ("main", "crash", "events")]
-    say(sh(["install", f"{APKS}/moi.apk"], 300).strip()); start(wait=9)
-    for f in (ban_45, len_ban_moi, ban_moi, so_sanh_goc_kinh, tim_va_bang_icon, goi_ca_may, studio, tien_ich, giao_dien_toi): section(f)
+    PHAN = sys.argv[5] if len(sys.argv) > 5 else "het"
+    if PHAN == "sosanh": viec = (ban_45, len_ban_moi, ban_moi)
+    else: say(sh(["install", f"{APKS}/moi.apk"], 300).strip()); viec = (so_sanh_goc_kinh, tim_va_bang_icon, goi_ca_may, studio, tien_ich, giao_dien_toi)
+    for f in viec: section(f)
     open(f"{OUT}/logcat.txt", "w").write(sh(["logcat", "-d", "-v", "time"])[-600000:])
 
 
