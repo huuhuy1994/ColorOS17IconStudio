@@ -1,0 +1,326 @@
+"""Chạy thử bản dựng số 45 trên máy ảo: cài đè từ hai bản cũ, đi qua mọi màn hình, đọc đủ 616 icon, thử logo thật, chụp ảnh và bắt lỗi."""
+import re, subprocess, sys, time, os, json, glob, traceback
+import xml.etree.ElementTree as ET
+from PIL import Image
+
+APKS, STUBS, OUT, API = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
+PKG = "com.example.coloros17icon.obsidian"
+MAIN = f"{PKG}/com.example.coloros17icon.ui.MainActivity"
+PREFS = f"/data/data/{PKG}/shared_prefs/coloros17_icon_prefs_stable.xml"
+log = open(f"{OUT}/thu.log", "w")
+problems, passed = [], []
+seen_anr = set()
+T0 = time.time()
+
+
+def say(*a):
+    print(f"[{time.time() - T0:5.0f}s]", *a, flush=True); print(f"[{time.time() - T0:5.0f}s]", *a, file=log, flush=True)
+
+
+def bad(t): problems.append(t); say("LỖI:", t)
+def ok(t): passed.append(t); say("ĐẠT:", t)
+def check(cond, t, extra=""): (ok if cond else bad)(t + (f" ({extra})" if extra and not cond else ""))
+
+
+def sh(cmd, timeout=90):
+    for i in range(3):
+        try:
+            r = subprocess.run(["adb"] + (["shell", cmd] if isinstance(cmd, str) else cmd), capture_output=True, timeout=timeout)
+            return (r.stdout + r.stderr).decode("utf8", "replace")
+        except subprocess.TimeoutExpired:
+            say("MÁY ẢO không trả lời lần", i + 1, ":", cmd); subprocess.run(["adb", "reconnect"], capture_output=True); time.sleep(8)
+    problems.append(f"máy ảo không trả lời lệnh {cmd}"); return ""
+
+
+def shot(name, wait=1.0, full=False):
+    time.sleep(wait)
+    try:
+        raw = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+        open("/tmp/s.png", "wb").write(raw); im = Image.open("/tmp/s.png").convert("RGB")
+        if full: im.save(f"{OUT}/{name}.jpg", quality=92)
+        else: im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS).save(f"{OUT}/{name}.jpg", quality=86)
+    except Exception as e:
+        say("không chụp được", name, repr(e))
+
+
+def nodes():
+    for _ in range(4):
+        sh("uiautomator dump /sdcard/u.xml")
+        x = subprocess.run(["adb", "exec-out", "cat", "/sdcard/u.xml"], capture_output=True, timeout=60).stdout.decode("utf8", "replace")
+        sh("rm -f /sdcard/u.xml")
+        try: return list(ET.fromstring(x[x.index("<?xml"):]).iter("node"))
+        except Exception: time.sleep(1)
+    return []
+
+
+def box(n): return list(map(int, re.findall(r"-?\d+", n.get("bounds"))))
+def center(n): a = box(n); return (a[0] + a[2]) // 2, (a[1] + a[3]) // 2
+def rid(n): return n.get("resource-id", "").split("/")[-1]
+
+
+def find(text, exact=False, ns=None):
+    for n in ns or nodes():
+        for v in (n.get("text", ""), n.get("content-desc", "")):
+            if v and (v == text if exact else text.lower() in v.lower()): return n
+    return None
+
+
+def by_id(i, ns=None): return next((n for n in ns or nodes() if rid(n) == i), None)
+
+
+def press(n, wait=1.2, long=False):
+    x, y = center(n); sh(f"input swipe {x} {y} {x} {y} 900" if long else f"input tap {x} {y}"); time.sleep(wait)
+
+
+def tap(text, exact=False, long=False, need=True, wait=1.2, scrolls=0):
+    for i in range(scrolls + 1):
+        n = find(text, exact)
+        if n is not None: break
+        if i < scrolls: swipe(700)
+    if n is None:
+        if need: bad(f"không thấy '{text}'"); shot("thieu_" + re.sub(r"\W+", "_", text)[:30], 0)
+        return False
+    press(n, wait, long); return True
+
+
+def swipe(dy, ms=500, y=1650): sh(f"input swipe 540 {y} 540 {y - dy} {ms}"); time.sleep(1)
+def top(): [swipe(-1300, 150, 700) for _ in range(6)]
+
+
+def tab(name, wait=3):
+    n = by_id("tab_" + name)
+    if n is None: bad("không thấy thẻ " + name); return
+    press(n, wait)
+
+
+def start(extra="", wait=6): r = sh(f"am start -W -n {MAIN} {extra}"); time.sleep(wait); return r
+
+
+def health(where):
+    c = sh(["logcat", "-d", "-b", "crash"])
+    if "coloros17icon" in c:
+        bad("ỨNG DỤNG VĂNG ở " + where); say(c[-5000:]); sh(["logcat", "-c", "-b", "crash"])
+    for ln in sh(["logcat", "-d", "-b", "events", "-s", "am_anr:*"]).splitlines():
+        if "am_anr" in ln and ln not in seen_anr:
+            seen_anr.add(ln); (bad if "coloros17icon" in ln else say)(("ỨNG DỤNG TREO ở " if "coloros17icon" in ln else "treo của phần khác trên máy ảo: ") + where + " " + ln[-200:])
+
+
+def prefs():
+    x = sh(f"cat {PREFS}")
+    try: return {e.get("name"): (e.text if e.tag == "string" else e.get("value") if e.tag != "set" else sorted(s.text for s in e)) for e in ET.fromstring(x[x.index("<?xml"):])}
+    except Exception as e: say("không đọc được cấu hình:", x[:300]); return {}
+
+
+def ver(): return re.findall(r"versionName=(\S+)", sh(f"dumpsys package {PKG}"))[:1]
+
+
+def section(f):
+    say("=====", f.__name__)
+    try: f()
+    except Exception: bad("kịch bản dừng ở " + f.__name__); say(traceback.format_exc())
+    health(f.__name__)
+
+
+# ---------------------------------------------------------------- cài đè
+
+def len_tu_35():
+    say(sh(["install", f"{APKS}/v35.apk"], 300).strip()); start(wait=9); shot("a1_ban35_mac_dinh"); health("bản 3.5")
+    say("bản cũ", ver()); sh(f"am force-stop {PKG}")
+    ov = {"com.android.chrome": {"scale": 80, "label": "Trinh duyet cua toi", "emoji": ""}, "com.android.settings": {"scale": 64, "label": "", "emoji": "S"}}
+    prof = [{"id": "custom_1700000000000", "name": "Ho so cu 3.5", "presetId": "slate_glass_mono", "opacity": 70, "blur": 30, "glow": 60, "corner": 10, "scale": 70, "angle": 45, "shadow": 40, "prism": 5, "shape": "SQUIRCLE", "glyph": "ORIGINAL_BRAND"}]
+    want = {"active_preset_id": "full_bleed_gloss", "corner_dp": 9, "panel_opacity_pct": 77, "light_angle_deg": 45, "glyph_scale_pct": 72, "shadow_depth_pct": 33, "app_ui_theme_mode": 1,
+            "export_resolution_px": 1024, "custom_accent_hex": "#12AB89", "use_custom_accent": True, "per_app_overrides_json": json.dumps(ov), "custom_profiles_json": json.dumps(prof),
+            "glass_folder_packages": "com.android.chrome,com.android.settings"}
+    r = ET.Element("map")
+    for k, v in want.items():
+        if isinstance(v, bool): ET.SubElement(r, "boolean", name=k, value=str(v).lower())
+        elif isinstance(v, int): ET.SubElement(r, "int", name=k, value=str(v))
+        else: ET.SubElement(r, "string", name=k).text = v
+    open("/tmp/p.xml", "w").write("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n" + ET.tostring(r, encoding="unicode"))
+    uid = sh(f"stat -c %u /data/data/{PKG}").strip(); sh(["push", "/tmp/p.xml", "/data/local/tmp/p.xml"])
+    sh(f"mkdir -p /data/data/{PKG}/shared_prefs; cp /data/local/tmp/p.xml {PREFS}; chown -R {uid}:{uid} /data/data/{PKG}/shared_prefs; chmod 660 {PREFS}; restorecon -R /data/data/{PKG}")
+    start(wait=9); shot("a2_ban35_da_chinh"); health("bản 3.5 đã chỉnh"); sh(f"am force-stop {PKG}"); before = prefs()
+    say(sh(["install", "-r", f"{APKS}/moi.apk"], 300).strip()); say("bản mới", ver()); check(ver() and ver()[0].endswith(".45"), "Cài bản 45 đè lên bản 3.5.1", str(ver()))
+    say(start(wait=9)); shot("a3_len_45_tu_35"); health("lên 45 từ 3.5"); after = prefs()
+    so_sanh(before, after, "3.5.1", want)
+    tab("more")
+    for _ in range(2): swipe(1100)
+    check(find("Ho so cu 3.5") is not None, "Hồ sơ lưu từ bản 3.5.1 còn hiện trong Tiện ích"); shot("a4_ho_so_cu")
+    start("--es extra_open_package com.android.chrome", 5); shot("a5_chrome_ten_rieng")
+    sh(f"am force-stop {PKG}"); say(sh(["uninstall", PKG]).strip())
+
+
+def so_sanh(before, after, name, want):
+    lost = {k: (before.get(k), after.get(k)) for k in want if before.get(k) != after.get(k)}
+    say("cấu hình trước:", {k: before.get(k) for k in want}); say("cấu hình sau:", {k: after.get(k) for k in want})
+    say("khoá khác nhau:", {k: (before.get(k), after.get(k)) for k in set(before) | set(after) if before.get(k) != after.get(k) and k != "known_packages"})
+    check(before and after and not lost, f"Giữ nguyên {len(want)} thiết lập khi lên từ bản {name}", str(lost))
+
+
+def len_tu_v4():
+    say(sh(["install", f"{APKS}/v4.apk"], 300).strip()); start(wait=9); say("bản cũ", ver())
+    tab("studio", 4); tap("Kính trong", wait=3); tap("Slate Glass · Trắng tinh", need=False, wait=3); shot("b1_ban40_chon_kieu")
+    start("--es extra_open_package com.android.chrome", 4)
+    for _ in range(2): swipe(1200)
+    tap("Icon vẽ sẵn", True, need=False, scrolls=3, wait=2); shot("b2_ban40_rieng_chrome")
+    tab("more"); tap("Lưu kiểu hiện tại", scrolls=3, wait=2); sh("input text 'Ho%sso%s4.0'"); time.sleep(1); tap("Lưu", True, wait=2)
+    tap("1024 px", True, need=False, scrolls=2)
+    health("bản 4.0"); time.sleep(2); sh("input keyevent 3"); time.sleep(2); sh(f"am force-stop {PKG}"); before = prefs()
+    say(sh(["install", "-r", f"{APKS}/moi.apk"], 300).strip()); check(ver() and ver()[0].endswith(".45"), "Cài bản 45 đè lên bản 4.0", str(ver()))
+    say(start(wait=9)); shot("b3_len_45_tu_40"); health("lên 45 từ 4.0"); after = prefs()
+    keys = [k for k in before if k not in ("known_packages",)]
+    so_sanh(before, after, "4.0", keys)
+    tab("studio", 4); shot("b4_kieu_con_giu")
+    sh(f"am force-stop {PKG}"); say(sh(f"pm clear {PKG}").strip())
+
+
+# ---------------------------------------------------------------- xem icon trong ứng dụng
+
+CAT = json.load(open("app/src/main/assets/catalog.json"))
+ALL = [e["n"] for e in CAT]
+
+
+def walk(prefix, limit=60):
+    """Cuộn hết lưới, ghi tên và vị trí từng icon để đối chiếu với tệp ảnh gốc."""
+    pages, got, still, last = [], [], 0, None
+    for i in range(limit):
+        ns = nodes(); items, ic = [], None
+        for n in ns:
+            if rid(n) == "icon": ic = box(n)
+            elif rid(n) == "name": items.append((n.get("text", ""), ic, box(n)))
+        shot(f"{prefix}_{i:02d}", .2, full=True); pages.append(items); got += [t for t, _, _ in items]
+        key = [t for t, _, _ in items]
+        still = still + 1 if key == last else 0; last = key
+        if still >= 1: break
+        swipe(1250, 1100, 1900)
+    json.dump(pages, open(f"{OUT}/{prefix}.json", "w"), ensure_ascii=False)
+    return got
+
+
+def danh_sach_616():
+    start(wait=7); shot("c0_trang_dau")
+    n = by_id("coverage"); say("dòng tóm tắt:", n.get("text") if n is not None else None)
+    swipe(900); got = walk("cat")
+    miss = [x for x in ALL if x not in got]; extra = sorted(set(got) - set(ALL))
+    check(not miss and not extra, f"Danh sách hiện đủ {len(ALL)} icon, đúng tên", f"thiếu {miss[:12]} thừa {extra[:12]}")
+    check("H&M" in got and not any("amp;" in x for x in got), "Tên H&M hiện đúng")
+    say("bộ nhớ sau khi cuộn hết:", sh(f"dumpsys meminfo {PKG} | grep TOTAL | head -2").strip()); top()
+
+
+def tim_va_bang_icon():
+    ns = nodes(); n = by_id("search", ns)
+    if n is None: swipe(400); n = by_id("search")
+    press(n, 1.5); sh("input text 'H&M'"); time.sleep(2); ns = nodes(); shot("c1_tim_hm"); check(any(rid(x) == "name" and x.get("text") == "H&M" for x in ns), "Tìm H&M ra đúng icon")
+    hit = next((x for x in ns if rid(x) == "name" and x.get("text") == "H&M"), None)
+    if hit is not None:
+        press(hit, 2); 
+        if find("Gán cho một ứng dụng") is None: sh("input keyevent 4"); time.sleep(1); tap("H&M", True, wait=2)
+        shot("c2_bang_hm"); check(find("Gán cho một ứng dụng") is not None, "Mở được bảng của icon H&M"); sh("input keyevent 4")
+    time.sleep(1); sh(f"am force-stop {PKG}")
+
+
+# ---------------------------------------------------------------- logo thật
+
+THU = [("com.google.android.youtube", "youtube"), ("com.android.chrome", "chrome"), ("com.google.android.apps.maps", "maps"), ("com.google.android.gm", "gmail"), ("com.google.android.apps.photos", "photos"),
+       ("vn.com.techcombank.bb.app", "tcb"), ("com.hm.goe", "hm"), ("com.mojang.minecraftpe", "mc"), ("com.figma.mirror", "figma"), ("com.zing.zalo", "zalo"), ("com.shopee.vn", "shopee_trong_suot"),
+       ("com.VCB", "vcb_mot_mau"), ("com.lazada.android", "lazada_khong_icon"), ("com.ss.android.ugc.trill", "tiktok_hong_xml"), ("com.mservice.momotransfer", "momo_hong_anh"), ("vn.thu.la", "app_la"), ("vn.thu.lahong", "app_la_hong_anh")]
+
+
+def grid(name):
+    pages = []
+    for i in range(6):
+        ns = nodes(); cur = []; ic = None
+        for n in ns:
+            if rid(n) == "icon": ic = box(n)
+            elif rid(n) == "name": cur.append((n.get("text", ""), ic))
+        shot(f"{name}_{i}", .3, full=True)
+        if pages and [t for t, _ in cur] == [t for t, _ in pages[-1]]: os.remove(f"{OUT}/{name}_{i}.jpg"); break
+        pages.append(cur); swipe(1250, 1100, 1900)
+    json.dump(pages, open(f"{OUT}/{name}.json", "w"), ensure_ascii=False); top(); return [t for p in pages for t, _ in p]
+
+
+def logo_that():
+    for f in sorted(glob.glob(f"{STUBS}/*.apk")):
+        r = sh(["install", f], 120).strip()
+        if "Success" not in r: say("ứng dụng giả không cài được:", f, r)
+    say("ứng dụng có biểu tượng trên máy:", sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER | grep /").split())
+    start(wait=8); tab("apps", 6); got = grid("d1_ung_dung"); say("ứng dụng hiện trong danh sách:", got); health("danh sách ứng dụng")
+    check(sum(x.startswith("Thu ") for x in got) >= 12, "Đủ 12 ứng dụng giả trong danh sách, app không văng khi logo hỏng", str([x for x in got if x.startswith("Thu ")]))
+    for pkg, n in THU:
+        if f"package:{pkg}" not in sh(f"pm list packages {pkg}").split(): say("máy ảo không có", pkg); continue
+        start(f"--es extra_open_package {pkg}", 4); shot("d2_" + n, .2); health("mở " + pkg)
+    tab("more"); swipe(900)
+    if tap("Dùng logo thật cho ứng dụng tải về", scrolls=2, wait=3):
+        shot("d3_tat_logo_that"); tab("apps", 5); grid("d4_tat_logo"); tab("more"); top(); swipe(900); tap("Dùng logo thật cho ứng dụng tải về", scrolls=2, wait=2)
+        check(prefs().get("real_logos_for_brands") == "true", "Bật tắt logo thật được")
+    tab("pack")
+
+
+def goi_ca_may():
+    sh(f"appops set {PKG} REQUEST_INSTALL_PACKAGES allow"); start(wait=6); top()
+    tap("Tạo gói icon cho cả máy", wait=2); t = time.time(); shot("e1_dang_dung", 0)
+    while time.time() - t < 120 and "PackageInstallerActivity" not in sh("dumpsys activity activities | grep -m4 -i ResumedActivity"): time.sleep(1)
+    say("hộp thoại cài sau", round(time.time() - t), "giây"); shot("e2_hop_thoai_cai", 2)
+    (tap("Install", True, need=False, wait=12) or tap("INSTALL", True, wait=12)); tap("DONE", True, need=False); shot("e3_ap_dung")
+    path = sh("pm path com.example.coloros17icon.pack").strip(); check(path.startswith("package:"), "Tạo và cài được gói cho cả máy", path)
+    if path.startswith("package:"): sh(["pull", path.split("package:")[1].splitlines()[0], f"{OUT}/pack.apk"])
+    say(sh(["logcat", "-d", "-s", "IconStudio:*"])[-1500:]); sh("input keyevent 4"); time.sleep(1); start(wait=5); top(); shot("e4_sau_khi_cai")
+    check(find("Cập nhật gói icon của máy") is not None, "Nút đổi thành Cập nhật gói icon của máy")
+
+
+# ---------------------------------------------------------------- các màn còn lại
+
+def studio():
+    start("--es extra_open_package com.android.settings", 5); shot("f1_studio")
+    for p, f in (("Clear Glass", "f2_kinh_trong"), ("Slate Glass · Khớp", "f3_slate"), ("Fluid Glass", "f4_fluid")): tap(p, wait=3); shot(f)
+    tap("So sánh", wait=4); shot("f5_so_sanh"); tap("Xem một icon", need=False); swipe(1100); shot("f6_tinh_chinh"); swipe(1300); shot("f7_rieng_tung_app"); swipe(1500); shot("f8_cuoi_trang")
+    if tap("Lưu icon vào", scrolls=2, wait=3): (tap("ALLOW", True, need=False, wait=4) or tap("Allow", True, need=False, wait=3))
+    time.sleep(2); check("coloros17.png" in sh("ls /sdcard/Pictures/ColorOS17Icons"), "Lưu được icon vào Thư viện")
+
+
+def tien_ich():
+    tab("more"); shot("g1_tien_ich")
+    if tap("Chép mã ứng dụng", scrolls=4, wait=.6): shot("g2_chep_ma", 0); ok("Nút Chép mã ứng dụng bấm được")
+    swipe(1500); shot("g3_cuoi_trang"); check(find("4.1.0.45") is not None, "Tiện ích ghi đúng bản 4.1.0.45")
+    top(); 
+    if tap("Icon 1×1", wait=4): shot("g4_chon_app_widget"); tap("Clock", wait=5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5) or tap("Add to home screen", need=False, wait=5))
+    start(wait=4); tab("more"); tap("Thêm thư mục", wait=5); (tap("ADD AUTOMATICALLY", True, need=False, wait=5) or tap("Add to home screen", need=False, wait=5))
+    sh("input keyevent 3"); time.sleep(4); shot("g5_man_hinh_chinh"); say("widget:", sh("dumpsys appwidget | grep -i 'provider=.*coloros17' | head -8"))
+    sh(f"am start -n {PKG}/com.example.coloros17icon.ui.IconPickerActivity"); time.sleep(4); shot("g6_launcher_chon_icon"); sh("input keyevent 4")
+
+
+def giao_dien_toi():
+    if API >= 29: sh("cmd uimode night yes"); time.sleep(4); start(wait=6)
+    else:
+        start(wait=6); top()
+        for _ in range(2): n = by_id("theme_toggle"); press(n, 4) if n is not None else bad("không thấy nút đổi giao diện")
+    top(); shot("h1_toi_trang_dau"); y = None
+    for _ in range(3):
+        n = find("Trên máy bạn", True)
+        if n is not None and center(n)[1] < 1900: y = center(n)[1]; break
+        swipe(500)
+    for q in ("Tài chính & Công", "Giải trí & Game", "AI & Sáng tạo"):
+        for i in range(7):
+            n = find(q, True)
+            if n is not None: break
+            sh(f"input swipe {'900 %d 300 %d' % (y, y) if i < 4 else '300 %d 900 %d' % (y, y)} 400"); time.sleep(1)
+        if n is None: bad("không thấy nhóm " + q); continue
+        press(n, 2); f = {"T": "toi_nganhang", "G": "toi_game", "A": "toi_ai"}[q[0]]; swipe(500)
+        for i in range(4): shot(f"h2_{f}_{i}", .4); swipe(1250, 1100, 1900)
+        top(); swipe(300 if find("Trên máy bạn", True) is None else 1); n = find("Trên máy bạn", True) or find(q, True); y = center(n)[1] if n is not None else y
+    tab("apps", 5); shot("h3_toi_ung_dung"); tab("studio", 4); shot("h4_toi_studio"); tab("more"); shot("h5_toi_tien_ich"); health("giao diện tối")
+    sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); time.sleep(4); tab("pack", 3); shot("h6_toi_xoay_ngang"); sh("settings put system user_rotation 0"); time.sleep(3); health("xoay ngang")
+    sh("cmd uimode night no") if API >= 29 else None
+
+
+def main():
+    sh("settings put global hide_error_dialogs 1"); time.sleep(25); say(sh(["root"]).strip()); time.sleep(5); sh(["wait-for-device"]); say("quyền:", sh("id -u").strip())
+    sh("settings put system font_scale 1.0"); sh("cmd uimode night no"); sh(["logcat", "-G", "16M"]); [sh(["logcat", "-c", "-b", x]) for x in ("main", "crash", "events")]
+    for f in (len_tu_35, len_tu_v4, danh_sach_616, tim_va_bang_icon, logo_that, goi_ca_may, studio, tien_ich, giao_dien_toi): section(f)
+    open(f"{OUT}/logcat.txt", "w").write(sh(["logcat", "-d", "-v", "time"])[-600000:])
+
+
+try: main()
+except Exception: say("KỊCH BẢN HỎNG", traceback.format_exc()); problems.append("kịch bản hỏng")
+say("ĐẠT", len(passed)); [say("  +", p) for p in passed]
+say("VẤN ĐỀ", len(problems)); [say("  -", p) for p in problems]
