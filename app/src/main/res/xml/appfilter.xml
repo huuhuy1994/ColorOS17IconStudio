@@ -1007,6 +1007,8 @@
     <item component="ComponentInfo{com.oneplus.store/com.oneplus.mall.view.SplashActivity}" drawable="ic_app_store" />
     <item component="ComponentInfo{com.coloros.safecenter/com.coloros.safecenter.SecureSafeMainActivity}" drawable="ic_app_security" />
     <item component="ComponentInfo{com.coloros.safecenter/com.coloros.safecenter.FakeActivity}" drawable="ic_app_security" />
+    <item component="ComponentInfo{com.oplus.aiassistant/com.oplus.aiassistant.shell.AiAssistantShellActivity}" drawable="ic_app_lightning_ai" />
+    <item component="ComponentInfo{com.oplus.aiassistant/com.oplus.aiassistant.home.AiAssistantHomeActivity}" drawable="ic_app_lightning_ai" />
     <item component="ComponentInfo{com.android.deskclock/com.sgtc.alarmclock.SgtcLocalAlarmClockList}" drawable="ic_app_clock" />
     <item component="ComponentInfo{com.android.deskclock/com.android.deskclock.AlarmMainActivity}" drawable="ic_app_clock" />
     <item component="ComponentInfo{com.android.deskclock/com.android.deskclock.AlarmsMainActivity}" drawable="ic_app_clock" />
@@ -1398,6 +1400,12 @@
     <item component="ComponentInfo{com.huawei.email/com.android.email.activity.Welcome}" drawable="ic_app_email" />
     <item component="ComponentInfo{com.hihonor.email/com.android.email.activity.Welcome}" drawable="ic_app_email" />
     <item component="ComponentInfo{com.motorola.email/com.android.email.activity.Welcome}" drawable="ic_app_email" />
+    <item component="ComponentInfo{com.asus.flashlight/com.asus.flashlight.FlashLightMainActivity}" drawable="ic_app_flashlight" />
+    <item component="ComponentInfo{com.htc.flashlight/com.htc.flashlight.FlashlightActivity}" drawable="ic_app_flashlight" />
+    <item component="ComponentInfo{com.odm.flashlight/com.odm.flashlight.FlashlightActivity}" drawable="ic_app_flashlight" />
+    <item component="ComponentInfo{com.sprd.flashlight/com.sprd.flashlight.MainActivity}" drawable="ic_app_flashlight" />
+    <item component="ComponentInfo{com.huawei.HwMultiScreenShot/com.android.systemui.flashlight.FlashlightActivity}" drawable="ic_app_flashlight" />
+    <item component="ComponentInfo{com.hihonor.HnMultiScreenShot/com.android.systemui.flashlight.FlashlightActivity}" drawable="ic_app_flashlight" />
     <item component="ComponentInfo{com.samsung.android.lool/com.samsung.android.sm.ui.DefaultActivity}" drawable="ic_app_phonemanager" />
     <item component="ComponentInfo{com.samsung.android.lool/com.samsung.android.sm.score.ui.ScoreBoardActivity}" drawable="ic_app_phonemanager" />
     <item component="ComponentInfo{com.samsung.android.lool/com.samsung.android.sm.ui.scoreboard.ScoreBoardActivity}" drawable="ic_app_phonemanager" />
@@ -1862,6 +1870,7 @@
     <item component="ComponentInfo{com.vkontakte.android/com.vk.android.launcher.icons.IconAlias.StaticIcon6}" drawable="ic_app_vk" />
     <item component="ComponentInfo{com.vkontakte.android/com.vk.android.launcher.icons.IconAlias.EventIcon1}" drawable="ic_app_vk" />
     <item component="ComponentInfo{com.vkontakte.android/com.vk.android.launcher.icons.IconAlias.EventIconDuplicate4}" drawable="ic_app_vk" />
+    <item component="ComponentInfo{com.viettel.mocha.app/com.viettel.mocha.activity.HomeActivity}" drawable="ic_app_mocha" />
     <item component="ComponentInfo{vn.lotus.messenger/vn.lotus.messenger.MainActivity}" drawable="ic_app_lotus" />
     <item component="ComponentInfo{com.google.android.apps.meetings/com.google.android.apps.meetings.splash.SplashActivity}" drawable="ic_app_gg_meet" />
     <item component="ComponentInfo{com.cisco.webex.meetings/com.cisco.webex.meetings.ui.premeeting.welcome.WebExMeeting}" drawable="ic_app_webex" />
@@ -1912,9 +1921,14 @@
     <item component="ComponentInfo{tv.twitch.android.app/tv.twitch.android.apps.TVLandingActivity}" drawable="ic_app_twitch" />
     <item component="ComponentInfo{tv.twitch.android.app/io.github.jordanwoodson.extension.shared.settings.LurkIcon}" drawable="ic_app_twitch" />
     <item component="ComponentInfo{tv.twitch.android.app/tv.twitch.android.apps.TwitchActivity}" drawable="ic_app_twitch" />
+    <item component="ComponentInfo{vieon.phim.tv/vieon.phim.tv.ui.splash.SplashScreenActivity}" drawable="ic_app_vieon" />
     <item component="ComponentInfo{com.fplay.activity/com.fptplay.mobile.WelcomeActivity}" drawable="ic_app_fpt_play" />
     <item component="ComponentInfo{com.fplay.activity/com.fptplay.mobile.DefaultLauncherAlias}" drawable="ic_app_fpt_play" />
     <item component="ComponentInfo{com.viettel.tv360/com.viettel.tv360.ui.login.SplashActivity}" drawable="ic_app_tv360" />
+    <item component="ComponentInfo{vn.vtv.vtvgo/com.vtvcabonmobilev2.MainActivity}" drawable="ic_app_vtvgo" />
+    <item component="ComponentInfo{vn.vtv.vtvgo/com.ottapp.MainActivityDefault}" drawable="ic_app_vtvgo" />
+    <item component="ComponentInfo{vn.vtv.vtvgo/com.ottapp.ConfigActivity}" drawable="ic_app_vtvgo" />
+    <item component="ComponentInfo{vn.vtv.vtvgo/vn.vtv.vtvgo.presenter.SplashActivity}" drawable="ic_app_vtvgo" />
     <item component="ComponentInfo{com.vtvcab.onsports/com.vtvcab.onsports.SplashActivity}" drawable="ic_app_clip_tv" />
     <item component="ComponentInfo{com.google.android.apps.youtube.music/com.google.android.archive.ReactivateActivity}" drawable="ic_app_yt_music" />
     <item component="ComponentInfo{com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity}" drawable="ic_app_yt_music" />
@@ -1923,6 +1937,8 @@
     <item component="ComponentInfo{com.google.android.apps.youtube.kids/com.google.android.apps.youtube.kids.activities.SplashScreenActivity}" drawable="ic_app_yt_kids" />
     <item component="ComponentInfo{com.google.android.apps.youtube.kids/com.google.android.apps.youtube.kids.browse.SplashScreenActivity}" drawable="ic_app_yt_kids" />
     <item component="ComponentInfo{com.zing.mp3/com.zing.mp3.ui.activity.SplashActivity}" drawable="ic_app_zing_mp3" />
+    <item component="ComponentInfo{ht.nct/ht.nct.ui.activity.splash.SplashActivity}" drawable="ic_app_nct" />
+    <item component="ComponentInfo{vn.nct.app/ht.nct.ui.activity.splash.SplashActivity}" drawable="ic_app_nct" />
     <item component="ComponentInfo{com.apple.android.music/com.apple.android.music.onboarding.activities.SplashActivity}" drawable="ic_app_apple_music" />
     <item component="ComponentInfo{com.apple.android.music/com.google.android.apps.youtube.music.activities.MusicActivity}" drawable="ic_app_apple_music" />
     <item component="ComponentInfo{com.apple.android.music/com.google.android.archive.ReactivateActivity}" drawable="ic_app_apple_music" />
@@ -2397,6 +2413,7 @@
     <item component="ComponentInfo{com.opera.gx/com.opera.gx.MainActivity}" drawable="ic_app_opera_gx" />
     <item component="ComponentInfo{com.opera.gx/com.google.android.archive.ReactivateActivity}" drawable="ic_app_opera_gx" />
     <item component="ComponentInfo{com.brave.browser/com.google.android.apps.chrome.Main}" drawable="ic_app_brave" />
+    <item component="ComponentInfo{com.coccoc.trinhduyet/com.coccoc.Main}" drawable="ic_app_coccoc" />
     <item component="ComponentInfo{com.duckduckgo.mobile.android/com.duckduckgo.app.launch.LaunchActivity}" drawable="ic_app_duckduckgo" />
     <item component="ComponentInfo{com.duckduckgo.mobile.android/com.duckduckgo.app.launch.LauncherBlack}" drawable="ic_app_duckduckgo" />
     <item component="ComponentInfo{com.duckduckgo.mobile.android/com.duckduckgo.app.launch.LauncherBlue}" drawable="ic_app_duckduckgo" />
@@ -2850,6 +2867,7 @@
     <item component="ComponentInfo{com.jingdong.app.mall/com.jingdong.app.mall.MainFrameActivity}" drawable="ic_app_jd" />
     <item component="ComponentInfo{com.chotot.vn/com.chotot.vn.activities.SplashActivity}" drawable="ic_app_chotot" />
     <item component="ComponentInfo{mwg.tgdd.loyalty/mwg.tgdd.loyalty.MainActivity}" drawable="ic_app_tgdd" />
+    <item component="ComponentInfo{com.bachhoaxanh/com.bachhoaxanh.MainActivity}" drawable="ic_app_bhx" />
     <item component="ComponentInfo{vn.com.batdongsan/com.bdsviewer.MainActivity}" drawable="ic_app_batdongsan" />
     <item component="ComponentInfo{com.nike.omega/com.nike.mynike.ui.MainActivity}" drawable="ic_app_nike" />
     <item component="ComponentInfo{com.nike.omega/com.nike.mynike.ui.SplashScreenActivity}" drawable="ic_app_nike" />
@@ -2929,6 +2947,7 @@
     <item component="ComponentInfo{com.viettel.ViettelPost/com.viettel.viettelpost.RNActivity.ReactNativeActivity}" drawable="ic_app_viettel_post" />
     <item component="ComponentInfo{com.viettel.ViettelPost/com.viettel.viettelpost.MainActivity}" drawable="ic_app_viettel_post" />
     <item component="ComponentInfo{vn.ghn.app.giaohangnhanh/vn.ghn.app.giaohangnhanh.MainActivity}" drawable="ic_app_ghn" />
+    <item component="ComponentInfo{com.ahamove.user/com.ahamove.user.ClientMainActivity}" drawable="ic_app_ahamove" />
     <item component="ComponentInfo{hk.easyvan.app.client/com.deliverysdk.app.launcherrouter.LauncherRouterActivity}" drawable="ic_app_lalamove" />
     <item component="ComponentInfo{com.lalamove.global.driver.sea/com.deliverysdk.driver.splash.MainActivity}" drawable="ic_app_lalamove" />
     <item component="ComponentInfo{com.dhl.exp.dhlmobile/com.dhl.exp.dhlmobile.MainActivity}" drawable="ic_app_dhl" />
@@ -2984,6 +3003,7 @@
     <item component="ComponentInfo{net.skyscanner.android.main/net.skyscanner.go.activity.home.HomeActivity}" drawable="ic_app_skyscanner" />
     <item component="ComponentInfo{net.skyscanner.android.main/net.skyscanner.shell.ui.activity.SplashActivity}" drawable="ic_app_skyscanner" />
     <item component="ComponentInfo{com.expedia.bookings/com.expedia.bookings.activity.SearchActivity}" drawable="ic_app_expedia" />
+    <item component="ComponentInfo{com.vexere.vexere/com.vexere.vexere.MainActivity}" drawable="ic_app_vexere" />
     <item component="ComponentInfo{com.t7.busmap/com.t7.busmap.LanguageActivity}" drawable="ic_app_busmap" />
     <item component="ComponentInfo{com.binhanh.bushanoi/com.binhanh.bushanoi.view.getstart.ScreenLoadActivity}" drawable="ic_app_busmap" />
     <item component="ComponentInfo{vn.vinbus.app.prd/vn.vinbus.app.activity.VBSplashActivity}" drawable="ic_app_vinbus" />
@@ -2995,6 +3015,7 @@
     <item component="ComponentInfo{com.flightradar24pro/com.flightradar24pro.ProSplashActivity}" drawable="ic_app_flightradar" />
     <item component="ComponentInfo{com.flightradar24pro/com.flightradar24pro.feature.splash.ProSplashActivity}" drawable="ic_app_flightradar" />
     <item component="ComponentInfo{com.vietnamairlines.android.app/com.vietnamairlines.android.app.activities.VNASplashScreenActivity}" drawable="ic_app_vietnam_airlines" />
+    <item component="ComponentInfo{com.vietjetair.vjmobileapp/com.vietjetair.vjmobileapp.MainActivity}" drawable="ic_app_vietjet" />
     <item component="ComponentInfo{com.airasia.mobile/com.airasia.mobile.MainActivityAliasDefault}" drawable="ic_app_airasia" />
     <item component="ComponentInfo{com.airasia.mobile/com.airasia.mobile.MainActivitySongkran}" drawable="ic_app_airasia" />
     <item component="ComponentInfo{com.airasia.mobile/com.airasia.mobile.MainActivityAliasRaya}" drawable="ic_app_airasia" />
@@ -3021,9 +3042,14 @@
     <item component="ComponentInfo{com.vietinbank.ipay/com.vietinbank.ipay.activity.SplashActivity}" drawable="ic_app_vietinbank" />
     <item component="ComponentInfo{com.vietinbank.ipay/com.vnpaystart.SplashActivity}" drawable="ic_app_vietinbank" />
     <item component="ComponentInfo{com.vietinbank.ipay/com.vietinbank.ipay.presenter.activity.splash.IPAYSplashActivity}" drawable="ic_app_vietinbank" />
+    <item component="ComponentInfo{com.vnpay.Agribank3g/com.vnpay.agribank3g.ui.activities.splash.SplashActivity}" drawable="ic_app_agribank" />
+    <item component="ComponentInfo{com.vnpay.Agribank3g/com.vnpaystart.SplashActivity}" drawable="ic_app_agribank" />
     <item component="ComponentInfo{com.sacombank.ewallet/com.sacombank.ewallet.ui.activity.SplashVer2Activity}" drawable="ic_app_sacombank" />
     <item component="ComponentInfo{com.vib.myvib2/com.vib.app.mvvm.splash.views.SplashActivity}" drawable="ic_app_vib" />
     <item component="ComponentInfo{com.vnpay.hdbank/com.vnpay.hdbank.activity.SplashActivity}" drawable="ic_app_hdbank" />
+    <item component="ComponentInfo{vn.com.msb.smartBanking/com.msbmobileretail.MainActivity}" drawable="ic_app_msb" />
+    <item component="ComponentInfo{vn.com.ocb.awe/vn.com.ocb.awe.ui.main.MainActivity}" drawable="ic_app_ocb" />
+    <item component="ComponentInfo{com.vnpay.EximBankOmni/com.vnpay.base.ui.activities.splash.SplashActivity}" drawable="ic_app_eximbank" />
     <item component="ComponentInfo{vn.com.lpb.lienviet24h/com.lpb.lienviet24h.ui.splash.SplashActivity}" drawable="ic_app_lpbank" />
     <item component="ComponentInfo{vn.hsbc.hsbcvietnam/com.hsbc.mobilebanking.splash.SplashActivity}" drawable="ic_app_hsbc" />
     <item component="ComponentInfo{vn.com.woori.smart/vn.com.woori.smart.ui.intro.IntroActivity}" drawable="ic_app_woori" />
@@ -3033,6 +3059,7 @@
     <item component="ComponentInfo{com.kasikornbank.kplus.biz.vn/com.kasikornbank.kplus.biz.vn.presentation.splash.SplashScreenActivity}" drawable="ic_app_kbank" />
     <item component="ComponentInfo{xyz.be.cake/xyz.be.cake.MainActivity}" drawable="ic_app_cake" />
     <item component="ComponentInfo{io.lifestyle.plus/io.lifestyle.plus.login.TimoLoginActivity}" drawable="ic_app_timo" />
+    <item component="ComponentInfo{com.finx.vikki/com.galaxyfinx.vikki.MainActivity}" drawable="ic_app_vikki" />
     <item component="ComponentInfo{com.ocb.liobank/com.ftfarm.vn.ui.auth.AuthActivity}" drawable="ic_app_liobank" />
     <item component="ComponentInfo{com.ocb.liobank/com.ftfarm.vn.ui.AuthActivityVn}" drawable="ic_app_liobank" />
     <item component="ComponentInfo{vn.homecredit.capp/net.homecredit.selfcare.MainActivity}" drawable="ic_app_home_credit" />
@@ -3111,18 +3138,24 @@
     <item component="ComponentInfo{vn.saymee.android/com.myxmobile.MainActivityOldschool}" drawable="ic_app_saymee" />
     <item component="ComponentInfo{vn.saymee.android/com.myxmobile.MainActivity}" drawable="ic_app_saymee" />
     <item component="ComponentInfo{vn.saymee.android/com.myxmobile.MainActivityDefault}" drawable="ic_app_saymee" />
+    <item component="ComponentInfo{com.evnhcmc.evnmobileapp/com.evnhcmc.evnmobileapp.MainActivity}" drawable="ic_app_evn" />
     <item component="ComponentInfo{fr.playsoft.vnexpress/fr.playsoft.vnexpress.SplashScreenActivity}" drawable="ic_app_vnexpress" />
     <item component="ComponentInfo{vn.tuoitre.app/vn.tuoitre.app.MainActivity}" drawable="ic_app_tuoitre" />
     <item component="ComponentInfo{com.vnpt.tnvn/com.vnpt.tnvn.MainActivity}" drawable="ic_app_thanhnien" />
     <item component="ComponentInfo{com.vnpt.tnvn/com.vnpt.tnvn.SplashActivity}" drawable="ic_app_thanhnien" />
     <item component="ComponentInfo{vn.vietnamnet.appvnn/vn.vietnamnet.appvnn.MainActivity}" drawable="ic_app_vietnamnet" />
     <item component="ComponentInfo{com.vietcetera/com.vietcetera.MainActivity}" drawable="ic_app_baomoi" />
+    <item component="ComponentInfo{vn.weplay.lichvannien/vn.weplay.lichvannien.StartActivity}" drawable="ic_app_lichvannien" />
+    <item component="ComponentInfo{com.somestudio.lichvietnam/com.somestudio.lichvietnam.PrepareActivity}" drawable="ic_app_lichvannien" />
     <item component="ComponentInfo{com.vnptit.vnedu.parent/com.vnptit.vnedu.parent.activity.MainActivity}" drawable="ic_app_vnedu" />
     <item component="ComponentInfo{vn.olm.olmapp/vn.olm.olmapp.MainActivity}" drawable="ic_app_olm" />
     <item component="ComponentInfo{vn.ldcc.martpickerapp/vn.ldcc.martpickerapp.MainActivity}" drawable="ic_app_lottemart" />
     <item component="ComponentInfo{com.vietnamworks.vietnamworks/com.vietnamworks.vietnamworks.helpers.alias.DefaultIconAlias}" drawable="ic_app_vietnamworks" />
     <item component="ComponentInfo{com.app.ckvietnam/com.example.ck_club_flutter.MainActivity}" drawable="ic_app_circlek" />
     <item component="ComponentInfo{vn.sevensystem.rewards/vn.sevensystem.rewards.MainActivity}" drawable="ic_app_circlek" />
+    <item component="ComponentInfo{vn.frt.longchau.app/vn.frt.khlc_mobile.MainActivity}" drawable="ic_app_longchau" />
+    <item component="ComponentInfo{vn.frt.longchau.app/vn.frt.khlc_mobile.LauncherDefault}" drawable="ic_app_longchau" />
+    <item component="ComponentInfo{vn.com.medpro/vn.com.medpro.MainActivity}" drawable="ic_app_medpro" />
     <item component="ComponentInfo{com.mohviettel.sskdt/com.mohviettel.sskdt.ui.SplashActivity}" drawable="ic_app_sskdt" />
     <item component="ComponentInfo{com.strava/com.strava.SplashActivity}" drawable="ic_app_strava" />
     <item component="ComponentInfo{com.strava/com.strava.SplashActivityTealIcon}" drawable="ic_app_strava" />
@@ -3576,6 +3609,7 @@
     <item component="ComponentInfo{com.gameloft.android.ANMP.GloftA8HM/com.gameloft.android.ANMP.GloftA8HM.MainActivity}" drawable="ic_app_asphalt" />
     <item component="ComponentInfo{com.gameloft.android.ANMP.GloftA8HM/com.game.killer.gamesActivity}" drawable="ic_app_asphalt" />
     <item component="ComponentInfo{com.gameloft.android.ANMP.GloftA8HM/com.restoretogame.RestoreActivity}" drawable="ic_app_asphalt" />
+    <item component="ComponentInfo{com.vng.speedvn/com.tencent.tmgp.speedmobile.MainActivityVN}" drawable="ic_app_zingspeed" />
     <item component="ComponentInfo{com.haegin.playtogether/com.google.firebase.URLSchemeMessagingUnityPlayerActivity}" drawable="ic_app_play_together" />
     <item component="ComponentInfo{com.haegin.playtogether/com.google.firebase.MessagingUnityPlayerActivity}" drawable="ic_app_play_together" />
     <item component="ComponentInfo{com.nianticlabs.pokemongo/m.u.h.a.MainActivity}" drawable="ic_app_pokemon_go" />

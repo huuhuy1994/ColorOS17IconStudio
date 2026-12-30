@@ -72,7 +72,7 @@ EXTRA_PACKAGES = {
     "fitness": ["com.google.android.apps.fitness"],
     "store": ["com.oppo.store", "com.heytap.store", "com.oneplus.store"],
     "security": ["com.coloros.securepay", "com.oplus.safecenter", "com.coloros.safecenter"],
-    "lightning_ai": ["com.oplus.aiunit"],
+    "lightning_ai": ["com.oplus.aiunit", "com.oplus.aiassistant"],
     "clock": ["com.oplus.alarmclock", "com.android.deskclock", "com.oneplus.deskclock"],
     "calculator": ["com.oneplus.calculator", "com.google.android.calculator", "com.android.calculator2"],
     "camera": ["com.oppo.camera", "com.android.camera", "com.android.camera2"], "gallery": ["com.oneplus.gallery", "com.oppo.gallery3d"],
@@ -103,6 +103,7 @@ SYSTEM_PACKAGES = {k: v.split() for k, v in {
     "theme": "com.samsung.android.themestore com.miui.themestore com.android.thememanager com.huawei.android.thememanager",
     "appmarket": "com.sec.android.app.samsungapps com.xiaomi.market com.hihonor.appmarket com.vivo.appstore",
     "email": "com.samsung.android.email.provider com.huawei.email com.hihonor.email com.motorola.email",
+    "flashlight": "com.asus.flashlight com.htc.flashlight com.odm.flashlight com.sprd.flashlight com.huawei.HwMultiScreenShot com.hihonor.HnMultiScreenShot",
     "phonemanager": "com.samsung.android.lool com.miui.securitycenter com.huawei.systemmanager com.hihonor.systemmanager com.iqoo.secure com.oplus.phonemanager",
 }.items()}
 
@@ -117,6 +118,7 @@ def uses_real_logo(key):
 
 
 # Tên màn hình khởi động lấy từ các bảng appfilter công khai (Lawnicons, Arcticons, Delta)
+# và danh sách người dùng gửi yêu cầu icon của chính các bộ đó. Không thêm tên tự đoán: sai tên thì icon không hiện.
 KNOWN = json.load(open(os.path.join(HERE, "components.json"), encoding="utf8"))
 # Tên màn hình lấy từ chính máy và mã nguồn của chủ dự án
 OWN = [("com.example.coloros17dialer/com.example.coloros17dialer.LauncherSlateGlass", "dialer17"),
