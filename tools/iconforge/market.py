@@ -340,7 +340,7 @@ bank("agribank", "Agribank Plus", "Agri", 35, "#D8665E", "#7E1420", "com.vnpay.A
 # Sacombank (Sài Gòn): cổng chợ Bến Thành
 bank("sacombank", "Sacombank Pay", "Sacom", 28, "#4E9BF2", "#0B3A94", "com.sacombank.ewallet src.com.sacombank", S(p("M2 60V42L12 32H34V60ZM98 60V42L88 32H66V60Z", 3)), C(p("M34 60V16H66V60Z", 3)), P(p("M34 60V18H66V60Z", 3) + p("M29 18L40 3H60L71 18Z", 4)), K(p("M42 62V50C42 40 58 40 58 50V62Z") + c(50, 28, 8.5)), A(GOLD, c(50, 28, 6.5)))
 # VIB: thẻ tín dụng
-bank("vib", "MyVIB", "VIB", 36, "#FFB05A", "#E65A06", "com.vib.myvib2", S(rot(-14, r(12, 6, 68, 44, 9), 46, 28)), C(rot(6, r(20, 14, 70, 46, 9), 55, 37)), P(rot(6, r(20, 14, 70, 46, 9), 55, 37)), K(rot(6, r(20, 24, 70, 9) + r(28, 42, 16, 10, 3), 55, 37)))
+bank("vib", "MyVIB", "VIB", 36, "#FF9A48", "#D65000", "com.vib.myvib2", S(rot(-14, r(12, 6, 68, 44, 9), 46, 28)), C(rot(6, r(20, 14, 70, 46, 9), 55, 37)), P(rot(6, r(20, 14, 70, 46, 9), 55, 37)), K(rot(6, r(20, 24, 70, 9) + r(28, 42, 16, 10, 3), 55, 37)))
 # HDBank (Phát triển TP.HCM): nhà cao tầng
 bank("hdbank", "HDBank", "HDB", 36, "#FFA62E", "#D0121A", "com.vnpay.hdbank com.hdbank.dihdbank", S(r(5, 24, 30, 37, 4) + r(65, 14, 30, 47, 4)), C(r(33, 6, 34, 55, 5)), P(r(33, 6, 34, 55, 5) + l("M50 6V-2", 5)), A("#FFC93C", "".join(r(40 + j * 12, 14 + i * 12, 8, 7, 1.5) for i in range(3) for j in range(2))), K(r(44, 50, 12, 12, 2)))
 # SHB (Sài Gòn - Hà Nội): cây cầu nối hai đầu
