@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="GlassPane">
+        <attr name="glassRadius" format="dimension" />
+        <attr name="glassAccent" format="boolean" />
+    </declare-styleable>
+    <declare-styleable name="LiquidShape">
+        <attr name="liquidTop" format="color" />
+        <attr name="liquidBottom" format="color" />
+        <attr name="liquidRimBright" format="color" />
+        <attr name="liquidRimDim" format="color" />
+        <attr name="liquidRadius" format="dimension" />
+    </declare-styleable>
+</resources>

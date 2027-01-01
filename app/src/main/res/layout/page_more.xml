@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:scrollbars="none">
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:descendantFocusability="beforeDescendants"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/page_pad"
+    android:paddingEnd="@dimen/page_pad">
+    <TextView
+        style="@style/Text.Large"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Tiện ích" />
+
+    <com.example.coloros17icon.ui.widget.BentoLayout android:id="@+id/bento" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:clipChildren="false">
+        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_widget" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Widget kính" android:summary="Thư mục, icon, thanh nhanh" android:icon="@drawable/ic_t_widget" android:color="@color/tile_blue" android:checked="true">
+            
+        <TextView
+            style="@style/Text.Note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Lịch tự đổi ngày, đồng hồ có kim chạy thật, chạm là mở ứng dụng." />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical">
+            <ImageView
+                android:id="@+id/folder_preview"
+                android:layout_width="104dp"
+                android:layout_height="104dp"
+                android:contentDescription="Xem trước thư mục kính" />
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/btn_folder_pick"
+                    style="@style/Btn"
+                    android:layout_height="46dp"
+                    android:text="Chọn 4 ứng dụng" />
+                <TextView
+                    android:id="@+id/btn_folder_widget"
+                    style="@style/Btn.Accent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="8dp"
+                    android:text="Thêm thư mục 2×2" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+            <TextView
+                android:id="@+id/btn_icon_widget"
+                style="@style/Btn"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Icon 1×1" />
+            <TextView
+                android:id="@+id/btn_bar_widget"
+                style="@style/Btn"
+                android:layout_width="0dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="Thanh 2×1" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/btn_bar_app"
+            style="@style/Btn"
+            android:layout_marginTop="8dp"
+            android:text="Nút nhanh trên thanh 2×1" />
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
+            android:id="@+id/sw_day_night"
+            style="@style/SwitchRow"
+            android:text="Đổi kiểu theo sáng và tối" />
+        <LinearLayout
+            android:id="@+id/day_night_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/btn_day_preset"
+                style="@style/Btn"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1" />
+            <TextView
+                android:id="@+id/btn_night_preset"
+                style="@style/Btn"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
+            android:id="@+id/sw_dots"
+            style="@style/SwitchRow"
+            android:text="Chấm thông báo trên widget" />
+        <TextView
+            android:id="@+id/btn_notif_access"
+            style="@style/Btn"
+            android:layout_height="46dp"
+            android:text="Cấp quyền đọc thông báo" />
+        </com.example.coloros17icon.ui.widget.BentoTile>
+        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_build" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Cách dựng icon" android:summary="Logo thật, màu hình nền, tiết kiệm pin" android:icon="@drawable/ic_t_build">
+            
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
+            android:id="@+id/sw_real_logos"
+            style="@style/SwitchRow"
+            android:text="Dùng logo thật cho ứng dụng tải về" />
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
+            android:id="@+id/sw_wallpaper"
+            style="@style/SwitchRow"
+            android:text="Kính trong nhuộm màu hình nền" />
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
+            android:id="@+id/sw_power"
+            style="@style/SwitchRow"
+            android:text="Kính đặc hơn khi tiết kiệm pin" />
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
+            android:id="@+id/sw_new_apps"
+            style="@style/SwitchRow"
+            android:text="Báo khi có ứng dụng mới cài" />
+        </com.example.coloros17icon.ui.widget.BentoTile>
+        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_profile" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Hồ sơ đã lưu" android:summary="" android:icon="@drawable/ic_t_profile" android:color="@color/tile_gold">
+            <TextView android:id="@+id/btn_save_profile" style="@style/Btn.Accent" android:layout_marginBottom="6dp" android:text="Lưu kiểu hiện tại" />
+        <LinearLayout
+            android:id="@+id/profiles"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+        <TextView
+            android:id="@+id/profiles_empty"
+            style="@style/Text.Note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Chỉnh một kiểu ưng ý trong Studio rồi lưu lại để dùng về sau." />
+        </com.example.coloros17icon.ui.widget.BentoTile>
+        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_export" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Xuất ảnh" android:summary="PNG hoặc ZIP kèm appfilter" android:icon="@drawable/ic_t_export" android:color="@color/tile_violet">
+            
+        <TextView
+            style="@style/Text.Note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Ảnh PNG nền trong suốt, hoặc ZIP kèm appfilter.xml." />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+            <TextView
+                android:id="@+id/res_512"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+            <TextView
+                android:id="@+id/res_1024"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+            <TextView
+                android:id="@+id/btn_zip"
+                style="@style/Btn"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Xuất ZIP cả máy" />
+            <TextView
+                android:id="@+id/btn_components"
+                style="@style/Btn"
+                android:layout_width="0dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="Chép mã ứng dụng" />
+        </LinearLayout>
+        
+        </com.example.coloros17icon.ui.widget.BentoTile>
+        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_backup" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Sao lưu" android:summary="Lưu và khôi phục cấu hình" android:icon="@drawable/ic_t_backup" android:color="@color/tile_blue">
+            <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp">
+            <TextView
+                android:id="@+id/btn_backup"
+                style="@style/Btn"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="Sao lưu" />
+            <TextView
+                android:id="@+id/btn_restore"
+                style="@style/Btn"
+                android:layout_width="0dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="Khôi phục" />
+        </LinearLayout>
+        <TextView
+            style="@style/Text.Note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Khôi phục đọc được cả file sao lưu của ColorOS17 Keyboard để lấy tông kính và màu nhấn." />
+        </com.example.coloros17icon.ui.widget.BentoTile>
+        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_update" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Tự cập nhật" android:summary="" android:icon="@drawable/ic_t_update">
+            <com.example.coloros17icon.ui.widget.LiquidSwitch android:id="@+id/sw_auto_update" style="@style/SwitchRow" android:text="Tự cập nhật trong nền" />
+            <TextView style="@style/Text.Note" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tự tải và tự cài khi bạn không dùng. Gói icon, widget và cấu hình giữ nguyên." />
+            <TextView android:id="@+id/version" style="@style/Text.Note" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
+                <TextView android:id="@+id/btn_update" style="@style/Btn.Accent" android:layout_width="0dp" android:layout_weight="1" android:text="Cập nhật ngay" />
+                <TextView android:id="@+id/btn_local_apk" style="@style/Btn" android:layout_width="0dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="Cài từ file" />
+            </LinearLayout>
+            <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/update_progress" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone" />
+            <TextView android:id="@+id/update_status" style="@style/Text.Note" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:visibility="gone" />
+        </com.example.coloros17icon.ui.widget.BentoTile>
+    </com.example.coloros17icon.ui.widget.BentoLayout>
+</LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -3,73 +3,66 @@
     android:id="@+id/widget_slate_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/glass_slate_widget_bg"
+    android:background="@drawable/bg_widget_glass"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="10dp"
-    android:paddingBottom="8dp">
-
-    <!-- Left: Live Smoked Slate Clock & Vietnamese Date -->
+    android:paddingStart="16dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="6dp">
     <LinearLayout
         android:id="@+id/widget_slate_clock_area"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_weight="1"
+        android:gravity="center_vertical"
         android:orientation="vertical">
-
         <TextClock
             android:id="@+id/widget_slate_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:format12Hour="HH:mm"
+            android:fontFamily="sans-serif-medium"
+            android:format12Hour="h:mm"
             android:format24Hour="HH:mm"
-            android:textColor="#F5F8FF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <TextView
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp" />
+        <TextClock
             android:id="@+id/widget_slate_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
+            android:format12Hour="EEE, d/M"
+            android:format24Hour="EEE, d/M"
             android:maxLines="1"
-            android:text="Th 5, 10/12"
-            android:textColor="#B8C7E0"
-            android:textSize="11sp" />
+            android:textColor="#E6FFFFFF"
+            android:textSize="12sp" />
     </LinearLayout>
-
-    <!-- Right: Frosted Keycap Quick-Launch Pill (Mi Home / IR Remote / Chosen App) -->
     <LinearLayout
         android:id="@+id/widget_slate_quick_btn"
         android:layout_width="wrap_content"
-        android:layout_height="36dp"
-        android:background="@drawable/glass_slate_pill_btn"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="11dp">
-
+        android:layout_height="42dp"
+        android:background="@drawable/bg_widget_pill"
+        android:gravity="center"
+        android:minWidth="42dp"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp">
         <ImageView
             android:id="@+id/widget_slate_quick_icon"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:contentDescription="Quick App"
-            android:scaleType="fitCenter"
-            android:src="@mipmap/ic_launcher" />
-
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:contentDescription="@string/widget_slate_2x1_label"
+            android:scaleType="fitCenter" />
         <TextView
             android:id="@+id/widget_slate_quick_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:maxWidth="84dp"
-            android:text="Điều khiển"
-            android:textColor="#F5F8FF"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:textColor="#FFFFFF"
+            android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

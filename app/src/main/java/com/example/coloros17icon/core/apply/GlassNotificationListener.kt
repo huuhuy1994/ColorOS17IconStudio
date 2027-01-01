@@ -6,66 +6,43 @@ import android.content.Intent
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import java.util.Collections
 
-/**
- * 100% offline NotificationListenerService that mirrors unread notification dot states
- * onto Zero-Badge 1x1 ColorOS 17 Glass Widgets.
- */
+/** Chỉ đọc tên gói có thông báo để bật chấm trên widget. Không đọc nội dung, không gửi đi đâu. */
 class GlassNotificationListener : NotificationListenerService() {
 
-    override fun onListenerConnected() {
-        super.onListenerConnected()
-        syncActivePackages()
+    override fun onListenerConnected() = sync()
+    override fun onNotificationPosted(sbn: StatusBarNotification?) = sync()
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) = sync()
+
+    override fun onListenerDisconnected() {
+        if (unread.isEmpty()) return
+        unread = emptySet()
+        WidgetUpdates.refreshAll(applicationContext)
     }
 
-    override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        super.onNotificationPosted(sbn)
-        sbn?.packageName?.let { pkg ->
-            if (!sbn.isOngoing) {
-                activeNotifPackages.add(pkg)
-                GlassIconWidgetProvider.requestRefreshAll(applicationContext)
-            }
-        }
-    }
-
-    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
-        super.onNotificationRemoved(sbn)
-        syncActivePackages()
-    }
-
-    private fun syncActivePackages() {
-        try {
-            val current = activeNotifications
-                ?.filter { !it.isOngoing }
-                ?.map { it.packageName }
-                ?.toSet()
-                ?: emptySet()
-            activeNotifPackages.clear()
-            activeNotifPackages.addAll(current)
-            GlassIconWidgetProvider.requestRefreshAll(applicationContext)
-        } catch (_: Throwable) {
-        }
+    private fun sync() {
+        val now = runCatching {
+            activeNotifications.orEmpty().filter { it.isClearable && !it.isOngoing }.map { it.packageName }.toSet()
+        }.getOrNull() ?: return
+        // Chỉ vẽ lại widget khi danh sách ứng dụng có thông báo thật sự đổi.
+        if (now == unread) return
+        unread = now
+        WidgetUpdates.refreshAll(applicationContext)
     }
 
     companion object {
-        private val activeNotifPackages: MutableSet<String> = Collections.synchronizedSet(HashSet())
+        @Volatile private var unread: Set<String> = emptySet()
 
-        fun hasUnreadNotification(packageName: String): Boolean = activeNotifPackages.contains(packageName)
+        fun hasUnreadNotification(packageName: String): Boolean = packageName in unread
 
         fun isEnabled(context: Context): Boolean {
-            val flat = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners").orEmpty()
-            val cn = ComponentName(context, GlassNotificationListener::class.java).flattenToString()
-            return flat.contains(cn) || flat.contains(context.packageName)
+            val me = ComponentName(context, GlassNotificationListener::class.java)
+            return Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners").orEmpty()
+                .split(':').any { ComponentName.unflattenFromString(it) == me }
         }
 
-        fun openSettings(context: Context) {
-            try {
-                context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                })
-            } catch (_: Throwable) {
-            }
-        }
+        fun openSettings(context: Context): Boolean = runCatching {
+            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
     }
 }

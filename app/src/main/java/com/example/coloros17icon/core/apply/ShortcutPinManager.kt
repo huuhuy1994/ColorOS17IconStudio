@@ -6,34 +6,19 @@ import android.graphics.Bitmap
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import com.example.coloros17icon.core.apps.InstalledAppItem
 
 object ShortcutPinManager {
 
-    fun pinAppShortcut(
-        context: Context,
-        targetPackage: String,
-        displayLabel: String,
-        iconBitmap: Bitmap
-    ): Boolean {
+    fun pin(context: Context, app: InstalledAppItem, label: String, icon: Bitmap): Boolean {
         if (!ShortcutManagerCompat.isRequestPinShortcutSupported(context)) return false
-
-        val launchIntent = Intent(context, LaunchTrampolineActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            putExtra(LaunchTrampolineActivity.EXTRA_TARGET_PACKAGE, targetPackage)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        }
-
-        // Allow minimal blank label via zero-width space if user wants ultra-clean home screen
-        val safeLabel = displayLabel.ifBlank { "\u200B" }
-        val shortcutId = "cos17_${targetPackage}_${System.currentTimeMillis()}"
-
-        val info = ShortcutInfoCompat.Builder(context, shortcutId)
-            .setShortLabel(safeLabel)
-            .setLongLabel(safeLabel)
-            .setIcon(IconCompat.createWithBitmap(iconBitmap))
-            .setIntent(launchIntent)
+        val name = label.ifBlank { app.label }
+        val info = ShortcutInfoCompat.Builder(context, "cos17_${app.key.hashCode()}_${System.currentTimeMillis()}")
+            .setShortLabel(name)
+            .setLongLabel(name)
+            .setIcon(IconCompat.createWithBitmap(icon))
+            .setIntent(LaunchTrampolineActivity.intent(context, app).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
             .build()
-
-        return ShortcutManagerCompat.requestPinShortcut(context, info, null)
+        return runCatching { ShortcutManagerCompat.requestPinShortcut(context, info, null) }.getOrDefault(false)
     }
 }

@@ -3,27 +3,42 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Khi build từ tag v4.1.0, phiên bản lấy đúng theo tag để trình cập nhật trong ứng dụng so sánh được.
+val baseVersion = System.getenv("GITHUB_REF_NAME")?.takeIf { it.matches(Regex("v\\d+(\\.\\d+){1,2}")) }?.removePrefix("v") ?: "4.2.0"
 val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
-val computedVersionCode = 35100 + ciRunNumber
-val computedVersionName = if (ciRunNumber > 0) "3.5.1.$ciRunNumber" else "3.5.1"
+val computedVersionCode = 41000 + ciRunNumber
+val computedVersionName = if (ciRunNumber > 0) "$baseVersion.$ciRunNumber" else baseVersion
+
+/** Nhúng APK mẫu của gói icon cá nhân vào assets. */
+abstract class EmbedPackTemplate : DefaultTask() {
+    @get:InputFiles abstract val apks: ConfigurableFileCollection
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val apk = apks.asFileTree.files.single { it.extension == "apk" }
+        val dir = outputDir.get().asFile
+        dir.deleteRecursively()
+        dir.mkdirs()
+        apk.copyTo(File(dir, "packtemplate.apk"), overwrite = true)
+    }
+}
 
 android {
     namespace = "com.example.coloros17icon"
     compileSdk = 35
 
     defaultConfig {
-        // Keep exact package ID so v3.4 installs cleanly over existing Slate Glass v3.2/v3.3 without uninstalling!
+        // Giữ nguyên mã ứng dụng và khoá ký để cài đè lên bản 3.x không mất dữ liệu.
         applicationId = "com.example.coloros17icon.obsidian"
         minSdk = 26
         targetSdk = 35
         versionCode = computedVersionCode
         versionName = computedVersionName
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "DEFAULT_PRESET_ID", "\"slate_glass_kb\"")
     }
 
     buildFeatures {
-        buildConfig = true
+        viewBinding = true
     }
 
     signingConfigs {
@@ -40,10 +55,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = false
             signingConfig = signingConfigs.getByName("release")
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
             isMinifyEnabled = false
@@ -63,12 +75,30 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+
+    packaging {
+        resources.excludes += setOf("META-INF/*.kotlin_module", "META-INF/LICENSE*", "META-INF/NOTICE*")
+    }
+}
+
+val embedPackTemplate = tasks.register<EmbedPackTemplate>("embedPackTemplate") {
+    dependsOn(":packtemplate:assembleRelease")
+    apks.from(rootProject.layout.projectDirectory.dir("packtemplate/build/outputs/apk/release"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(embedPackTemplate, EmbedPackTemplate::outputDir)
+    }
 }
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("com.android.tools.build:apksig:8.5.2")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

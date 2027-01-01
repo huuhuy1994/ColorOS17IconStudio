@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="page_pad">18dp</dimen>
+    <dimen name="dock_height">64dp</dimen>
+    <dimen name="dock_clearance">112dp</dimen>
+</resources>

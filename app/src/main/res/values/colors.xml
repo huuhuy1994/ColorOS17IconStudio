@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_base">#EDF2FA</color>
+    <color name="aurora_a">#66A8E8FF</color>
+    <color name="aurora_b">#5C9FF0D2</color>
+    <color name="aurora_c">#4DC9B8FF</color>
+    <color name="card">#CCFFFFFF</color>
+    <color name="card_low">#A6FFFFFF</color>
+    <color name="card_rim">#FFFFFFFF</color>
+    <color name="card_rim_low">#2E8AA0C4</color>
+    <color name="glass_bar">#8CFFFFFF</color>
+    <color name="glass_bar_solid">#F2F9FBFF</color>
+    <color name="glass_rim">#E6FFFFFF</color>
+    <color name="glass_rim_low">#33FFFFFF</color>
+    <color name="chip">#C2FFFFFF</color>
+    <color name="chip_low">#8CFFFFFF</color>
+    <color name="switch_off">#665A6E8C</color>
+    <color name="field">#B3FFFFFF</color>
+    <color name="text_primary">#101C30</color>
+    <color name="text_secondary">#55677F</color>
+    <color name="accent">#0B8F78</color>
+    <color name="accent_top">#19B795</color>
+    <color name="accent_bottom">#0A8570</color>
+    <color name="accent_soft">#1F0FA88A</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="danger">#C62F3B</color>
+    <color name="track">#1F2A4468</color>
+    <color name="sheet">#F5F8FD</color>
+    <color name="pane_shadow">#40203A66</color>
+    <!-- Màu nhận diện của các ô trên lưới -->
+    <color name="tile_blue">#1F6FD6</color>
+    <color name="tile_gold">#A8730B</color>
+    <color name="tile_violet">#7A4FD0</color>
+</resources>

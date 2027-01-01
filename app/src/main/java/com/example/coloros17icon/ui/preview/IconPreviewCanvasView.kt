@@ -1,278 +1,210 @@
 package com.example.coloros17icon.ui.preview
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.TextUtils
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewOutlineProvider
+import androidx.core.content.ContextCompat
+import com.example.coloros17icon.R
+import kotlin.math.abs
+import kotlin.math.min
 
 /**
- * Dual-mode real-time preview canvas:
- * 1) SINGLE_MACRO: Studio showcase of the active icon over selectable Light / Dark / Aurora backdrops.
- * 2) HOMESCREEN_SPLIT: Live 4x3 Homescreen Grid + Frosted Dock with an interactive draggable
- *    Before / After Split Slider comparing Original icons vs. ColorOS 17 Liquid Glass icons!
+ * Khung xem trước trên nền hình nền giả lập:
+ * SINGLE - một icon cỡ lớn; HOME - màn hình chính thu nhỏ; COMPARE - kéo vạch để so icon gốc với icon kính.
  */
-class IconPreviewCanvasView @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0
-) : View(context, attrs, defStyleAttr) {
+class IconPreviewCanvasView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0) :
+    View(context, attrs, defStyleAttr) {
 
-    enum class PreviewMode {
-        SINGLE_MACRO,
-        HOMESCREEN_SPLIT
+    enum class Mode { SINGLE, HOME, COMPARE }
+
+    enum class Backdrop(val label: String, val base: IntArray, val glow: IntArray) {
+        OCEAN("Đại dương", intArrayOf(0xFF2E7FD6.toInt(), 0xFF5A4FCF.toInt()), intArrayOf(0xFF6FE3E1.toInt(), 0xFFC7A6FF.toInt(), 0xFFFF9AC2.toInt())),
+        SUNSET("Hoàng hôn", intArrayOf(0xFFFF9A6B.toInt(), 0xFF8A3FA8.toInt()), intArrayOf(0xFFFFE08A.toInt(), 0xFFFF6FA5.toInt(), 0xFF5D6BFF.toInt())),
+        MIST("Sương sớm", intArrayOf(0xFFDDEBFB.toInt(), 0xFFC5D3EE.toInt()), intArrayOf(0xFFFFFFFF.toInt(), 0xFFBFEFE3.toInt(), 0xFFE3D2FF.toInt())),
+        NIGHT("Đêm", intArrayOf(0xFF152238.toInt(), 0xFF070B14.toInt()), intArrayOf(0xFF1E5E86.toInt(), 0xFF3C2C86.toInt(), 0xFF0E6B5C.toInt()));
+
+        val light: Boolean get() = this == MIST
     }
 
-    enum class BackdropTheme(val label: String) {
-        SLATE_STUDIO("Studio Xanh Đá"),
-        OBSIDIAN_CARBON("Carbon Tối"),
-        AURORA_DAY("Cực Quang Sáng"),
-        WALLPAPER_TINT("Theo Hình Nền")
-    }
+    data class Tile(val label: String, val original: Bitmap?, val glass: Bitmap)
 
-    data class SandboxTile(
-        val label: String,
-        val originalBitmap: Bitmap,
-        val glassBitmap: Bitmap
-    )
+    var mode = Mode.SINGLE
+        set(v) { field = v; invalidate() }
+    var backdrop = Backdrop.OCEAN
+        set(v) { field = v; buildBackdrop(); invalidate() }
 
-    var previewMode: PreviewMode = PreviewMode.SINGLE_MACRO
-        set(value) {
-            field = value
-            invalidate()
-        }
+    private var single: Bitmap? = null
+    private var title = ""
+    private var caption = ""
+    private var tiles: List<Tile> = emptyList()
+    private var split = 0.5f
 
-    var backdropTheme: BackdropTheme = BackdropTheme.SLATE_STUDIO
-        set(value) {
-            field = value
-            invalidate()
-        }
-
-    var wallpaperAccentColor: Int = Color.parseColor("#2F80ED")
-        set(value) {
-            field = value
-            invalidate()
-        }
-
-    private var activeBitmap: Bitmap? = null
-    private var activeAppLabel: String = "Ứng dụng"
-    private var activeBadgeText: String = "ColorOS 17 Liquid Glass"
-    private var sandboxTiles: List<SandboxTile> = emptyList()
-    private var splitFraction: Float = 0.38f // 0..1 draggable before/after divider
-
-    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val d = resources.displayMetrics.density
+    private val sp = resources.configuration.fontScale.coerceAtMost(1.2f) * d
+    private val radius = 28f * d
     private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
-    private val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val dividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(230, 255, 255, 255)
-        strokeWidth = 3f
-    }
-    private val dockPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val clipRect = RectF()
-    private val tempRect = RectF()
+    private val plain = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.4f * d }
+    private val layers = ArrayList<Paint>()
+    private val rect = RectF()
+    private val handle = ContextCompat.getDrawable(context, R.drawable.ic_split)!!
 
-    fun setSinglePreview(bitmap: Bitmap?, appLabel: String, badgeText: String) {
-        activeBitmap = bitmap
-        activeAppLabel = appLabel
-        activeBadgeText = badgeText
+    init {
+        clipToOutline = true
+        outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, radius)
+        }
+    }
+
+    fun setSingle(bitmap: Bitmap?, title: String, caption: String) {
+        single = bitmap
+        this.title = title
+        this.caption = caption
+        contentDescription = "Xem trước icon $title"
         invalidate()
     }
 
-    fun setSandboxTiles(tiles: List<SandboxTile>) {
-        sandboxTiles = tiles
+    fun setTiles(list: List<Tile>) {
+        tiles = list
         invalidate()
     }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (previewMode != PreviewMode.HOMESCREEN_SPLIT || width <= 0) return super.onTouchEvent(event)
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                parent?.requestDisallowInterceptTouchEvent(true)
-                splitFraction = (event.x / width.toFloat()).coerceIn(0.08f, 0.92f)
-                invalidate()
-                return true
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                parent?.requestDisallowInterceptTouchEvent(false)
-                return true
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        buildBackdrop()
+        rim.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(),
+            intArrayOf(0xCCFFFFFF.toInt(), 0x22FFFFFF, 0x22FFFFFF, 0x99FFFFFF.toInt()), floatArrayOf(0f, 0.35f, 0.7f, 1f), Shader.TileMode.CLAMP)
+    }
+
+    private fun buildBackdrop() {
+        layers.clear()
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0 || h <= 0) return
+        layers += Paint().apply { shader = LinearGradient(0f, 0f, w * 0.6f, h, backdrop.base, null, Shader.TileMode.CLAMP) }
+        val spots = listOf(Triple(0.08f, 0.10f, 0.75f), Triple(0.95f, 0.30f, 0.62f), Triple(0.35f, 1.05f, 0.70f))
+        spots.forEachIndexed { i, (x, y, r) ->
+            val c = backdrop.glow[i]
+            layers += Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(w * x, h * y, maxOf(w, h) * r, (c and 0xFFFFFF) or (0xB8 shl 24), c and 0xFFFFFF, Shader.TileMode.CLAMP)
             }
         }
-        return super.onTouchEvent(event)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (mode != Mode.COMPARE) return super.onTouchEvent(e)
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> if (abs(e.x - split * width) > 56 * d) return false
+            MotionEvent.ACTION_MOVE -> Unit
+            else -> { parent?.requestDisallowInterceptTouchEvent(false); return true }
+        }
+        parent?.requestDisallowInterceptTouchEvent(true)
+        split = (e.x / width).coerceIn(0.06f, 0.94f)
+        invalidate()
+        return true
     }
 
     override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
-        if (w <= 0f || h <= 0f) return
-
-        val d = resources.displayMetrics.density
-        val radius = 22f * d
-        clipRect.set(0f, 0f, w, h)
-
-        val save = canvas.save()
-        val clipPath = android.graphics.Path().apply {
-            addRoundRect(clipRect, radius, radius, android.graphics.Path.Direction.CW)
+        layers.forEach { canvas.drawRect(0f, 0f, w, h, it) }
+        when (mode) {
+            Mode.SINGLE -> drawSingle(canvas, w, h)
+            Mode.HOME -> drawHome(canvas, w, h, original = false)
+            Mode.COMPARE -> drawCompare(canvas, w, h)
         }
-        canvas.clipPath(clipPath)
-
-        drawStudioBackdrop(canvas, w, h)
-
-        if (previewMode == PreviewMode.SINGLE_MACRO) {
-            drawSingleMacro(canvas, w, h, d)
-        } else {
-            drawHomescreenSplit(canvas, w, h, d)
-        }
-
-        // Crisp glass frame border
-        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 1.2f * d
-            color = Color.argb(90, 255, 255, 255)
-        }
-        canvas.drawRoundRect(clipRect, radius, radius, borderPaint)
-        canvas.restoreToCount(save)
+        rect.set(0f, 0f, w, h)
+        rect.inset(rim.strokeWidth / 2, rim.strokeWidth / 2)
+        canvas.drawRoundRect(rect, radius, radius, rim)
     }
 
-    private fun drawStudioBackdrop(canvas: Canvas, w: Float, h: Float) {
-        val colors = when (backdropTheme) {
-            BackdropTheme.SLATE_STUDIO -> intArrayOf(
-                Color.parseColor("#2A3B52"),
-                Color.parseColor("#435A74"),
-                Color.parseColor("#1D2A3D")
-            )
-            BackdropTheme.OBSIDIAN_CARBON -> intArrayOf(
-                Color.parseColor("#161A22"),
-                Color.parseColor("#0C0F14"),
-                Color.parseColor("#141C2B")
-            )
-            BackdropTheme.AURORA_DAY -> intArrayOf(
-                Color.parseColor("#DCEBFF"),
-                Color.parseColor("#E9DDFC"),
-                Color.parseColor("#D5ECFA")
-            )
-            BackdropTheme.WALLPAPER_TINT -> intArrayOf(
-                wallpaperAccentColor,
-                Color.parseColor("#1C2538"),
-                Color.parseColor("#0F172A")
-            )
-        }
-        bgPaint.shader = LinearGradient(0f, 0f, w, h, colors, floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, 0f, w, h, bgPaint)
+    private val ink: Int get() = if (backdrop.light) 0xFF17263E.toInt() else Color.WHITE
+
+    private fun label(canvas: Canvas, s: String, x: Float, y: Float, size: Float, max: Float, color: Int = ink) {
+        text.textSize = size
+        text.color = color
+        if (backdrop.light) text.clearShadowLayer() else text.setShadowLayer(3f * d, 0f, 1f * d, 0x66000000)
+        canvas.drawText(TextUtils.ellipsize(s, text, max, TextUtils.TruncateAt.END).toString(), x, y, text)
     }
 
-    private fun drawSingleMacro(canvas: Canvas, w: Float, h: Float, d: Float) {
-        val iconSize = minOf(w * 0.44f, h * 0.56f)
-        val cx = w * 0.5f
-        val cy = h * 0.43f
-        tempRect.set(cx - iconSize * 0.5f, cy - iconSize * 0.5f, cx + iconSize * 0.5f, cy + iconSize * 0.5f)
-        activeBitmap?.let { bmp ->
-            canvas.drawBitmap(bmp, null, tempRect, bmpPaint)
-        }
-
-        val isLightBg = backdropTheme == BackdropTheme.AURORA_DAY
-        labelPaint.color = if (isLightBg) Color.parseColor("#152236") else Color.WHITE
-        labelPaint.textSize = 14.5f * d
-        canvas.drawText(activeAppLabel, cx, tempRect.bottom + 20f * d, labelPaint)
-
-        // Subtle pill badge beneath app title
-        val pillW = (activeBadgeText.length * 6.5f * d).coerceIn(135f * d, w * 0.84f)
-        val pillH = 24f * d
-        val pillTop = tempRect.bottom + 28f * d
-        val pillRect = RectF(cx - pillW * 0.5f, pillTop, cx + pillW * 0.5f, pillTop + pillH)
-        badgePaint.color = if (isLightBg) Color.argb(145, 255, 255, 255) else Color.argb(90, 10, 16, 28)
-        canvas.drawRoundRect(pillRect, pillH * 0.5f, pillH * 0.5f, badgePaint)
-
-        labelPaint.textSize = 11f * d
-        labelPaint.color = if (isLightBg) Color.parseColor("#2A3B54") else Color.parseColor("#D6E4FF")
-        val fm = labelPaint.fontMetrics
-        canvas.drawText(activeBadgeText, cx, pillRect.centerY() - (fm.ascent + fm.descent) * 0.5f, labelPaint)
+    private fun drawSingle(canvas: Canvas, w: Float, h: Float) {
+        val side = min(w * 0.52f, h * 0.60f)
+        val top = h * 0.105f
+        rect.set((w - side) / 2, top, (w + side) / 2, top + side)
+        single?.let { canvas.drawBitmap(it, null, rect, bmpPaint) }
+        label(canvas, title, w / 2, top + side + 30 * d, 18 * sp, w * 0.86f)
+        label(canvas, caption, w / 2, top + side + 52 * d, 13 * sp, w * 0.86f, if (backdrop.light) 0xFF44546D.toInt() else 0xE6FFFFFF.toInt())
     }
 
-    private fun drawHomescreenSplit(canvas: Canvas, w: Float, h: Float, d: Float) {
-        val isLightBg = backdropTheme == BackdropTheme.AURORA_DAY
-        val textCol = if (isLightBg) Color.parseColor("#142136") else Color.WHITE
-        val cols = 4
-        val padX = 14f * d
-        val topPad = 24f * d
-        val dockH = 54f * d
-        val gridH = h - topPad - dockH - 12f * d
-        val cellW = (w - padX * 2f) / cols
-        val rows = 2
-        val cellH = gridH / rows
-        val iconSide = minOf(cellW * 0.64f, cellH * 0.60f)
-
-        val splitX = w * splitFraction
-
-        fun drawGrid(useGlass: Boolean) {
-            labelPaint.textSize = 10.5f * d
-            labelPaint.color = textCol
-            val gridCount = minOf(8, sandboxTiles.size)
-            for (i in 0 until gridCount) {
-                val tile = sandboxTiles[i]
-                val col = i % cols
-                val row = i / cols
-                val cx = padX + col * cellW + cellW * 0.5f
-                val cy = topPad + row * cellH + iconSide * 0.5f
-                tempRect.set(cx - iconSide * 0.5f, cy - iconSide * 0.5f, cx + iconSide * 0.5f, cy + iconSide * 0.5f)
-                canvas.drawBitmap(if (useGlass) tile.glassBitmap else tile.originalBitmap, null, tempRect, bmpPaint)
-                canvas.drawText(tile.label.take(10), cx, tempRect.bottom + 13f * d, labelPaint)
-            }
-
-            // Frosted Glass Bottom Dock (4 items)
-            val dockRect = RectF(padX, h - dockH - 8f * d, w - padX, h - 8f * d)
-            dockPaint.color = if (isLightBg) Color.argb(155, 255, 255, 255) else Color.argb(110, 18, 26, 40)
-            canvas.drawRoundRect(dockRect, 20f * d, 20f * d, dockPaint)
-            val dockIconSide = minOf(iconSide * 0.90f, dockRect.height() * 0.74f)
-            val dockCount = minOf(4, sandboxTiles.size)
-            for (i in 0 until dockCount) {
-                val tile = sandboxTiles[i]
-                val cx = dockRect.left + (i + 0.5f) * (dockRect.width() / 4f)
-                val cy = dockRect.centerY()
-                tempRect.set(cx - dockIconSide * 0.5f, cy - dockIconSide * 0.5f, cx + dockIconSide * 0.5f, cy + dockIconSide * 0.5f)
-                canvas.drawBitmap(if (useGlass) tile.glassBitmap else tile.originalBitmap, null, tempRect, bmpPaint)
-            }
+    private fun drawHome(canvas: Canvas, w: Float, h: Float, original: Boolean) {
+        if (tiles.isEmpty()) return
+        val pad = 16f * d
+        val cell = (w - pad * 2) / 4
+        val dockH = h * 0.30f
+        val rowH = (h - dockH - 22 * d) / 2
+        val side = min(cell * 0.70f, rowH - 24 * d)
+        for (i in 0 until min(8, tiles.size)) {
+            val x = pad + cell * (i % 4) + cell / 2
+            val y = 16 * d + rowH * (i / 4)
+            drawTile(canvas, tiles[i], x, y, side, original)
+            label(canvas, tiles[i].label, x, y + side + 14 * d, 11 * sp, cell - 6 * d)
         }
+        rect.set(12 * d, h - dockH, w - 12 * d, h - 12 * d)
+        plain.shader = null
+        plain.color = if (backdrop.light) 0x80FFFFFF.toInt() else 0x40FFFFFF
+        canvas.drawRoundRect(rect, 24 * d, 24 * d, plain)
+        val dockSide = min(cell * 0.70f, rect.height() - 14 * d)
+        val cy = rect.centerY() - dockSide / 2
+        for (i in 8 until min(12, tiles.size)) drawTile(canvas, tiles[i], pad + cell * (i - 8) + cell / 2, cy, dockSide, original)
+    }
 
-        // Left side = Original Icons
-        val leftSave = canvas.save()
-        canvas.clipRect(0f, 0f, splitX, h)
-        drawGrid(useGlass = false)
-        canvas.restoreToCount(leftSave)
+    private fun drawTile(canvas: Canvas, t: Tile, cx: Float, top: Float, side: Float, original: Boolean) {
+        val box = RectF(cx - side / 2, top, cx + side / 2, top + side)
+        val before = t.original
+        if (original && before != null) {
+            box.inset(side * 0.04f, side * 0.04f)
+            canvas.drawBitmap(before, null, box, bmpPaint)
+        } else canvas.drawBitmap(t.glass, null, box, bmpPaint)
+    }
 
-        // Right side = ColorOS 17 Glass Icons
-        val rightSave = canvas.save()
-        canvas.clipRect(splitX, 0f, w, h)
-        drawGrid(useGlass = true)
-        canvas.restoreToCount(rightSave)
-
-        // Draggable Split Divider + Handle
-        dividerPaint.strokeWidth = 2f * d
-        canvas.drawLine(splitX, 0f, splitX, h, dividerPaint)
-        badgePaint.color = Color.WHITE
-        canvas.drawCircle(splitX, h * 0.45f, 13f * d, badgePaint)
-        labelPaint.color = Color.parseColor("#142136")
-        labelPaint.textSize = 11f * d
-        canvas.drawText("⇄", splitX, h * 0.45f + 4f * d, labelPaint)
-
-        // Top corner tags: "Gốc" vs "ColorOS 17"
-        badgePaint.color = Color.argb(135, 10, 16, 28)
-        canvas.drawRoundRect(RectF(10f * d, 6f * d, 62f * d, 22f * d), 8f * d, 8f * d, badgePaint)
-        canvas.drawRoundRect(RectF(w - 88f * d, 6f * d, w - 10f * d, 22f * d), 8f * d, 8f * d, badgePaint)
-        labelPaint.color = Color.WHITE
-        labelPaint.textSize = 9.5f * d
-        canvas.drawText("Gốc", 36f * d, 17.5f * d, labelPaint)
-        canvas.drawText("ColorOS 17", w - 49f * d, 17.5f * d, labelPaint)
+    private fun drawCompare(canvas: Canvas, w: Float, h: Float) {
+        val x = split * w
+        canvas.save()
+        canvas.clipRect(0f, 0f, x, h)
+        drawHome(canvas, w, h, original = true)
+        canvas.restore()
+        canvas.save()
+        canvas.clipRect(x, 0f, w, h)
+        drawHome(canvas, w, h, original = false)
+        canvas.restore()
+        plain.color = Color.WHITE
+        canvas.drawRect(x - 1.2f * d, 0f, x + 1.2f * d, h, plain)
+        val r = 18 * d
+        val y = h * 0.62f
+        plain.setShadowLayer(6 * d, 0f, 2 * d, 0x55000000)
+        canvas.drawCircle(x, y, r, plain)
+        plain.clearShadowLayer()
+        handle.setBounds((x - 12 * d).toInt(), (y - 12 * d).toInt(), (x + 12 * d).toInt(), (y + 12 * d).toInt())
+        handle.draw(canvas)
     }
 }

@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "ColorOS17IconStudio"
 include(":app")
+include(":packtemplate")

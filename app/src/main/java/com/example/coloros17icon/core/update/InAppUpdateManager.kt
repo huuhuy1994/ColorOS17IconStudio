@@ -16,17 +16,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-/**
- * Seamless In-Place Auto-Updater (No-Uninstall):
- * - Signed with permanent `coloros17-icon-signing.jks` so updates overwrite directly
- *   without losing saved presets, profiles, per-app overrides, or home screen widgets.
- * - Supports both 1-tap GitHub Releases updates AND 1-tap local .APK file installation.
- */
+/** Cập nhật cài đè từ GitHub Releases hoặc file APK trên máy; cùng khoá ký nên giữ nguyên dữ liệu và widget. */
 object InAppUpdateManager {
 
     data class ReleaseInfo(
         val tagName: String,
-        val versionCodeHint: Int,
         val apkDownloadUrl: String,
         val apkName: String,
         val notes: String,
@@ -55,13 +49,22 @@ object InAppUpdateManager {
         }
     }
 
-    fun parseVersionCodeFromTag(tagName: String): Int {
-        val parts = tagName.replace(Regex("[^0-9.]"), "").split(".").filter { it.isNotEmpty() }
-        val major = parts.getOrNull(0)?.toIntOrNull() ?: 1
-        val minor = parts.getOrNull(1)?.toIntOrNull() ?: 0
-        val patch = parts.getOrNull(2)?.toIntOrNull() ?: 0
-        return major * 10000 + minor * 100 + patch
+    /**
+     * So phiên bản theo từng số: "v4.0.0.41" mới hơn "4.0.0.39". Trước đây mã suy ra từ tag (30501) bị đem so
+     * với versionCode thật (351xx) nên không bao giờ thấy bản mới.
+     */
+    fun isNewer(tag: String, currentVersionName: String): Boolean {
+        val a = versionParts(tag)
+        val b = versionParts(currentVersionName)
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val d = a.getOrElse(i) { 0 } - b.getOrElse(i) { 0 }
+            if (d != 0) return d > 0
+        }
+        return false
     }
+
+    fun versionParts(version: String): List<Int> =
+        Regex("\\d+(?:\\.\\d+)*").find(version)?.value.orEmpty().split('.').mapNotNull { it.toIntOrNull() }
 
     fun normalizeRepoSlug(rawInput: String): String {
         val cleaned = rawInput.trim()
@@ -80,10 +83,10 @@ object InAppUpdateManager {
     ) {
         val slug = normalizeRepoSlug(repoInput)
         if (slug.isEmpty()) {
-            onResult(null, "Nhập đúng định dạng chủ-tài-khoản/tên-repo (vd: user/ColorOS17IconStudio)")
+            onResult(null, "Nhập đúng dạng chủ-tài-khoản/tên-kho")
             return
         }
-        val (_, currentVerCode) = getCurrentVersionInfo(context)
+        val currentName = getCurrentVersionInfo(context).first
         executor.execute {
             try {
                 val apiUrl = URL("https://api.github.com/repos/$slug/releases/latest")
@@ -93,8 +96,14 @@ object InAppUpdateManager {
                     setRequestProperty("Accept", "application/vnd.github+json")
                     setRequestProperty("User-Agent", "ColorOS17IconStudio-Updater")
                 }
-                if (conn.responseCode != 200) {
-                    mainHandler.post { onResult(null, "Chưa có bản Release trên GitHub (HTTP ${conn.responseCode})") }
+                val code = conn.responseCode
+                if (code != 200) {
+                    val why = when (code) {
+                        404 -> "Kho này chưa có bản phát hành nào."
+                        403, 429 -> "GitHub đang giới hạn lượt kiểm tra. Thử lại sau ít phút."
+                        else -> "GitHub trả về lỗi $code."
+                    }
+                    mainHandler.post { onResult(null, why) }
                     return@execute
                 }
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
@@ -126,18 +135,16 @@ object InAppUpdateManager {
                         }
                     }
                 }
-                val serverCode = parseVersionCodeFromTag(tag)
                 val info = ReleaseInfo(
                     tagName = tag,
-                    versionCodeHint = serverCode,
                     apkDownloadUrl = apkUrl,
                     apkName = apkName,
                     notes = notes,
-                    isNewer = serverCode > currentVerCode && apkUrl.isNotBlank()
+                    isNewer = apkUrl.isNotBlank() && isNewer(tag, currentName)
                 )
                 mainHandler.post { onResult(info, null) }
             } catch (e: Exception) {
-                mainHandler.post { onResult(null, "Lỗi kết nối: ${e.localizedMessage ?: "Không thể kiểm tra"}") }
+                mainHandler.post { onResult(null, "Không kết nối được: ${e.localizedMessage ?: "Không thể kiểm tra"}") }
             }
         }
     }
@@ -150,7 +157,7 @@ object InAppUpdateManager {
     ) {
         if (!canRequestPackageInstalls(context)) {
             openInstallPermissionSettings(context)
-            onError("Hãy bật quyền 'Cài đặt ứng dụng không xác định' rồi bấm lại.")
+            onError("Bật quyền cài ứng dụng cho Icon Studio rồi bấm lại.")
             return
         }
         executor.execute {
@@ -160,6 +167,7 @@ object InAppUpdateManager {
                     readTimeout = 25000
                     instanceFollowRedirects = true
                 }
+                if (conn.responseCode != 200) throw IllegalStateException("máy chủ trả về lỗi ${conn.responseCode}")
                 val total = conn.contentLengthLong
                 val dir = File(context.cacheDir, "updates").apply { if (!exists()) mkdirs() }
                 val apkFile = File(dir, "coloros17_icon_studio_update.apk")
@@ -170,22 +178,24 @@ object InAppUpdateManager {
                         val buf = ByteArray(8192)
                         var read: Int
                         var done = 0L
+                        var shown = -1
                         while (input.read(buf).also { read = it } != -1) {
                             output.write(buf, 0, read)
                             done += read
                             if (total > 0) {
                                 val pct = ((done * 100L) / total).toInt().coerceIn(0, 100)
-                                mainHandler.post { onProgress(pct) }
+                                if (pct != shown) { shown = pct; mainHandler.post { onProgress(pct) } }
                             }
                         }
                     }
                 }
+                verifyIsThisApp(context, apkFile)
                 mainHandler.post {
                     onProgress(100)
                     launchApkInstaller(context, apkFile)
                 }
             } catch (e: Exception) {
-                mainHandler.post { onError("Lỗi tải APK: ${e.localizedMessage ?: "Thất bại"}") }
+                mainHandler.post { onError("Tải không xong: ${e.localizedMessage ?: "Thất bại"}") }
             }
         }
     }
@@ -193,7 +203,7 @@ object InAppUpdateManager {
     fun installLocalApkUri(context: Context, uri: Uri, onError: (String) -> Unit) {
         if (!canRequestPackageInstalls(context)) {
             openInstallPermissionSettings(context)
-            onError("Hãy cấp quyền cài đè APK cho ứng dụng rồi chọn lại file.")
+            onError("Bật quyền cài ứng dụng cho Icon Studio rồi chọn lại file.")
             return
         }
         executor.execute {
@@ -203,30 +213,28 @@ object InAppUpdateManager {
                 if (apkFile.exists()) apkFile.delete()
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     FileOutputStream(apkFile).use { output -> input.copyTo(output) }
-                } ?: throw IllegalStateException("Không đọc được file APK")
+                } ?: throw IllegalStateException("không đọc được file")
+                verifyIsThisApp(context, apkFile)
                 mainHandler.post { launchApkInstaller(context, apkFile) }
             } catch (e: Exception) {
-                mainHandler.post { onError("Lỗi cài APK cục bộ: ${e.localizedMessage ?: "Thất bại"}") }
+                mainHandler.post { onError("Không cài được: ${e.localizedMessage ?: "Thất bại"}") }
             }
         }
     }
 
-    private fun canRequestPackageInstalls(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.packageManager.canRequestPackageInstalls()
-        } else true
+    /** Chặn cài nhầm file: phải đúng ứng dụng này. Chữ ký do hệ thống kiểm tra khi cài đè. */
+    private fun verifyIsThisApp(context: Context, apk: File) {
+        val info = context.packageManager.getPackageArchiveInfo(apk.path, 0)
+            ?: throw IllegalStateException("file tải về không phải APK hợp lệ")
+        check(info.packageName == context.packageName) { "đây là APK của ứng dụng khác (${info.packageName})" }
     }
 
-    private fun openInstallPermissionSettings(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
-                    data = Uri.parse("package:${context.packageName}")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(intent)
-            } catch (_: Throwable) {
-            }
+    fun canRequestPackageInstalls(context: Context): Boolean = context.packageManager.canRequestPackageInstalls()
+
+    fun openInstallPermissionSettings(context: Context) {
+        runCatching {
+            context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
 

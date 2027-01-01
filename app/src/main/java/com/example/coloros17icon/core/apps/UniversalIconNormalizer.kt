@@ -3,291 +3,250 @@ package com.example.coloros17icon.core.apps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Rect
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
-import android.os.Build
+import com.example.coloros17icon.core.render.GlassMath
+import com.example.coloros17icon.core.render.GlobalCategoryPalette
+import com.example.coloros17icon.core.render.IconArt
+import com.example.coloros17icon.core.render.IconTone
 import kotlin.math.abs
 import kotlin.math.max
-
-enum class IconRenderStrategy(val label: String) {
-    FLOATING_GLYPH("Tách nền nổi 3D"),
-    FULL_BLEED_GLASS("Phủ kính toàn khung")
-}
-
-data class NormalizedIconResult(
-    val bitmap: Bitmap,
-    val strategy: IconRenderStrategy,
-    val brandColor: Int,
-    val isDarkGlyph: Boolean,
-    val sourceTierLabel: String
-)
+import kotlin.math.min
 
 /**
- * 3-Tier Universal Global Sync Normalizer:
- * - Tier 1: AdaptiveIconDrawable foreground extraction
- * - Tier 2: Edge-Flood BFS background stripper for legacy/banking boxed icons
- * - Tier 3: Full-Bleed Artwork detector for games & rich illustrated tiles
+ * Phân tích biểu tượng gốc của ứng dụng bất kỳ thành nét tách nền và ảnh tràn khung,
+ * để logo thật nằm gọn trong khung kính.
  */
 object UniversalIconNormalizer {
 
-    private const val WORK_SIZE = 256
+    private const val SIZE = 288
+    private const val DEFAULT_TINT = 0xFF2F80ED.toInt()
 
-    fun extractAndNormalize(drawable: Drawable, isGameCategory: Boolean): NormalizedIconResult {
-        // Tier 1: AdaptiveIconDrawable (Android 8+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && drawable is AdaptiveIconDrawable) {
-            val fg = drawable.foreground
-            val bg = drawable.background
-            if (fg != null && !isGameCategory) {
-                val fgBmp = drawableToBitmap(fg, WORK_SIZE)
-                val bgColor = bg?.let { extractDominantColor(drawableToBitmap(it, 64)) }
-                    ?: extractDominantColor(fgBmp)
-                val trimmed = trimTransparentBounds(fgBmp)
-                val coverage = computeOpaqueRatio(trimmed)
-                if (coverage < 0.88f) {
-                    return NormalizedIconResult(
-                        bitmap = trimmed,
-                        strategy = IconRenderStrategy.FLOATING_GLYPH,
-                        brandColor = bgColor,
-                        isDarkGlyph = isMostlyDark(trimmed),
-                        sourceTierLabel = "Tầng 1 · Tách Adaptive"
-                    )
+    /** Trả về null nếu hình trong suốt hoàn toàn, không có gì để vẽ. */
+    fun analyze(drawable: Drawable, isGame: Boolean): IconArt? =
+        if (drawable is AdaptiveIconDrawable) fromAdaptive(drawable, isGame) else fromLegacy(draw(drawable, SIZE), isGame)
+
+    private fun fromAdaptive(icon: AdaptiveIconDrawable, isGame: Boolean): IconArt? {
+        // Vùng nhìn thấy là 72/108 ở giữa, nên vẽ mỗi lớp rộng 1,5 lần khung.
+        val bg = icon.background?.let { drawLayer(it) }
+        val fg = icon.foreground?.let { drawLayer(it) }
+        val shape = fg?.let { trim(it) }
+        if (shape == null && bg?.let { trim(it) } == null) return null
+        val art = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(art)
+        canvas.drawColor(Color.WHITE)
+        bg?.let { canvas.drawBitmap(it, 0f, 0f, null) }
+        fg?.let { canvas.drawBitmap(it, 0f, 0f, null) }
+
+        val tile = bg?.let { dominant(it) } ?: Color.WHITE
+        var glyph: Bitmap? = null
+        if (shape != null && !isGame && coverage(shape) in 0.03f..0.86f && min(shape.width, shape.height) > SIZE / 12) glyph = shape
+        return result(glyph, art, tile, isGame, if (isGame) "Logo thật · Game" else "Logo thật")
+    }
+
+    private fun fromLegacy(full: Bitmap, isGame: Boolean): IconArt? {
+        // Ngưỡng alpha cao để bỏ bóng đổ mềm vẽ sẵn trong icon cũ.
+        val body = trim(full, 150) ?: if (trim(full) == null) return null else full
+        val cover = coverage(body)
+        val aspect = min(body.width, body.height).toFloat() / max(body.width, body.height).coerceAtLeast(1)
+
+        // Icon cũ dạng khối kín (vuông, bo góc, tròn): phóng khối ra hết khung.
+        if (cover > 0.70f && aspect > 0.86f) {
+            val edge = edgeColor(body)
+            val art = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(art)
+            canvas.drawColor(edge)
+            val zoom = SIZE * 0.012f
+            if (cover < 0.86f) {
+                // Hình tròn: bỏ vành ngoài (viền, bóng) để nền tràn khung không lộ đường tròn.
+                val cut = SIZE * 0.045f
+                canvas.clipPath(Path().apply { addOval(cut, cut, SIZE - cut, SIZE - cut, Path.Direction.CW) })
+            }
+            canvas.drawBitmap(body, null, RectF(-zoom, -zoom, SIZE + zoom, SIZE + zoom), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+            var glyph: Bitmap? = null
+            if (!isGame) {
+                val bg = uniformBorder(art)
+                if (bg != null) {
+                    val stripped = trim(stripBackground(art, bg, 34))
+                    if (stripped != null && coverage(stripped) in 0.05f..0.88f) glyph = stripped
                 }
             }
+            return result(glyph, art, edge, isGame, "Logo thật")
         }
 
-        val fullBmp = drawableToBitmap(drawable, WORK_SIZE)
-        val dominant = extractDominantColor(fullBmp)
-
-        // Tier 3: Game / Full-Bleed complex artwork
-        if (isGameCategory || isComplexFullBleedArtwork(fullBmp)) {
-            return NormalizedIconResult(
-                bitmap = fullBmp,
-                strategy = IconRenderStrategy.FULL_BLEED_GLASS,
-                brandColor = dominant,
-                isDarkGlyph = false,
-                sourceTierLabel = "Tầng 3 · Toàn khung Game"
-            )
-        }
-
-        // Tier 2: Legacy boxed icon with uniform border color (banks, older apps)
-        val cornerColor = detectUniformCornerColor(fullBmp)
-        if (cornerColor != null) {
-            val stripped = stripEdgeBackground(fullBmp, cornerColor, tolerance = 34)
-            val trimmed = trimTransparentBounds(stripped)
-            if (computeOpaqueRatio(trimmed) in 0.08f..0.85f) {
-                return NormalizedIconResult(
-                    bitmap = trimmed,
-                    strategy = IconRenderStrategy.FLOATING_GLYPH,
-                    brandColor = extractDominantColor(trimmed),
-                    isDarkGlyph = isMostlyDark(trimmed),
-                    sourceTierLabel = "Tầng 2 · Bóc nền Legacy"
-                )
-            }
-        }
-
-        val trimmed = trimTransparentBounds(fullBmp)
-        return NormalizedIconResult(
-            bitmap = trimmed,
-            strategy = IconRenderStrategy.FLOATING_GLYPH,
-            brandColor = dominant,
-            isDarkGlyph = isMostlyDark(trimmed),
-            sourceTierLabel = "Tầng 1 · Logo tách sẵn"
+        // Logo rời trên nền trong suốt.
+        val main = dominant(body)
+        return IconArt(
+            glyph = body, framed = false, artwork = null,
+            top = Color.WHITE, bottom = GlassMath.blendArgb(0xFFE6ECF6.toInt(), main, 0.14f), tone = IconTone.LIGHT,
+            isDarkGlyph = mostlyDark(body), preferArtwork = false, sourceLabel = "Logo thật"
         )
     }
 
-    fun normalizeCustomBitmap(bitmap: Bitmap): NormalizedIconResult {
-        val scaled = Bitmap.createScaledBitmap(bitmap, WORK_SIZE, WORK_SIZE, true)
-        val trimmed = trimTransparentBounds(scaled)
-        return NormalizedIconResult(
-            bitmap = trimmed,
-            strategy = IconRenderStrategy.FLOATING_GLYPH,
-            brandColor = extractDominantColor(trimmed),
-            isDarkGlyph = isMostlyDark(trimmed),
-            sourceTierLabel = "Ảnh PNG tùy chọn"
+    private fun result(glyph: Bitmap?, art: Bitmap, tile: Int, isGame: Boolean, label: String): IconArt {
+        val light = GlassMath.relativeLuminance(tile) > 0.86
+        val dark = GlassMath.relativeLuminance(tile) < 0.16 && GlobalCategoryPalette.isNeutralColor(tile)
+        return IconArt(
+            glyph = glyph, framed = false, artwork = art,
+            top = if (light) Color.WHITE else GlassMath.blendArgb(tile, Color.WHITE, 0.18f),
+            bottom = if (light) 0xFFE3EAF5.toInt() else GlassMath.blendArgb(tile, Color.BLACK, 0.10f),
+            tone = if (light) IconTone.LIGHT else if (dark) IconTone.DARK else IconTone.COLOR,
+            isDarkGlyph = glyph != null && mostlyDark(glyph), preferArtwork = isGame || glyph == null && !light, sourceLabel = label,
+            ground = tile
         )
     }
 
-    fun drawableToBitmap(drawable: Drawable, size: Int): Bitmap {
+    /** Không có nét nào và ảnh nền chỉ một màu: logo không dùng được. */
+    fun isBlank(art: IconArt): Boolean {
+        if (art.glyph != null) return false
+        val px = pixels(art.artwork ?: return true)
+        return (px.indices step 5).all { distance(px[0], px[it]) < 10 }
+    }
+
+    fun fromCustomImage(bitmap: Bitmap): IconArt {
+        val k = SIZE.toFloat() / max(bitmap.width, bitmap.height).coerceAtLeast(1)
+        val scaled = Bitmap.createScaledBitmap(bitmap, (bitmap.width * k).toInt().coerceAtLeast(1), (bitmap.height * k).toInt().coerceAtLeast(1), true)
+        val body = trim(scaled) ?: scaled
+        val aspect = min(body.width, body.height).toFloat() / max(body.width, body.height).coerceAtLeast(1)
+        val main = dominant(body)
+        // Ảnh chụp, ảnh nền kín: lấp đầy khung. Logo trong suốt: đặt nổi giữa khung kính.
+        if (coverage(body) > 0.93f) {
+            val side = min(body.width, body.height)
+            val square = if (aspect > 0.98f) body else Bitmap.createBitmap(body, (body.width - side) / 2, (body.height - side) / 2, side, side)
+            return IconArt(null, false, square, GlassMath.blendArgb(main, Color.WHITE, 0.2f), main, IconTone.COLOR, false, true, "Ảnh của bạn")
+        }
+        return IconArt(body, false, null, Color.WHITE, GlassMath.blendArgb(0xFFE6ECF6.toInt(), main, 0.14f), IconTone.LIGHT, mostlyDark(body), false, "Ảnh của bạn")
+    }
+
+    fun draw(drawable: Drawable, size: Int): Bitmap {
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
         drawable.setBounds(0, 0, size, size)
-        drawable.draw(canvas)
+        drawable.draw(Canvas(bmp))
         return bmp
     }
 
-    private fun isComplexFullBleedArtwork(bmp: Bitmap): Boolean {
-        val w = bmp.width
-        val h = bmp.height
-        val inset = max(2, w / 24)
-        var opaqueEdgeCount = 0
-        var totalSampled = 0
-        val borderColors = ArrayList<Int>(160)
-
-        for (i in inset until (w - inset) step 8) {
-            val samples = intArrayOf(
-                bmp.getPixel(i, inset),
-                bmp.getPixel(i, h - 1 - inset),
-                bmp.getPixel(inset, i),
-                bmp.getPixel(w - 1 - inset, i)
-            )
-            for (px in samples) {
-                totalSampled++
-                if (Color.alpha(px) > 220) {
-                    opaqueEdgeCount++
-                    borderColors.add(px)
-                }
-            }
-        }
-        if (totalSampled == 0 || opaqueEdgeCount.toFloat() / totalSampled < 0.85f) return false
-
-        var transitions = 0
-        for (i in 1 until borderColors.size) {
-            if (colorDistance(borderColors[i - 1], borderColors[i]) > 42) transitions++
-        }
-        return transitions > borderColors.size * 0.35f
+    private fun drawLayer(layer: Drawable): Bitmap {
+        val bmp = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+        val extra = SIZE / 4
+        layer.setBounds(-extra, -extra, SIZE + extra, SIZE + extra)
+        layer.draw(Canvas(bmp))
+        return bmp
     }
 
-    private fun detectUniformCornerColor(bmp: Bitmap): Int? {
+    private fun pixels(b: Bitmap): IntArray = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+
+    private fun uniformBorder(bmp: Bitmap): Int? {
         val w = bmp.width
-        val h = bmp.height
-        val pad = max(2, w / 20)
-        val corners = intArrayOf(
-            bmp.getPixel(pad, pad),
-            bmp.getPixel(w - 1 - pad, pad),
-            bmp.getPixel(pad, h - 1 - pad),
-            bmp.getPixel(w - 1 - pad, h - 1 - pad)
+        val inset = w / 20
+        val far = w - 1 - inset
+        val mid = w / 2
+        val pts = intArrayOf(
+            bmp.getPixel(inset, inset), bmp.getPixel(far, inset), bmp.getPixel(inset, far), bmp.getPixel(far, far),
+            bmp.getPixel(mid, inset / 2), bmp.getPixel(mid, w - 1 - inset / 2), bmp.getPixel(inset / 2, mid), bmp.getPixel(w - 1 - inset / 2, mid)
         )
-        if (corners.any { Color.alpha(it) < 230 }) return null
-        val ref = corners[0]
-        return if (corners.all { colorDistance(ref, it) < 22 }) ref else null
+        if (pts.any { Color.alpha(it) < 230 }) return null
+        return if (pts.all { distance(pts[0], it) < 26 }) pts[0] else null
     }
 
-    private fun stripEdgeBackground(src: Bitmap, bgColor: Int, tolerance: Int): Bitmap {
+    /** Loang từ mép vào để xoá nền phẳng, giữ nguyên vùng cùng màu nằm bên trong logo. */
+    private fun stripBackground(src: Bitmap, bg: Int, tolerance: Int): Bitmap {
         val w = src.width
         val h = src.height
-        val pixels = IntArray(w * h)
-        src.getPixels(pixels, 0, w, 0, 0, w, h)
-        val visited = BooleanArray(w * h)
+        val px = pixels(src)
+        val seen = BooleanArray(w * h)
         val queue = IntArray(w * h)
         var head = 0
         var tail = 0
-
-        fun enqueueIfBg(x: Int, y: Int) {
-            val idx = y * w + x
-            if (visited[idx]) return
-            val px = pixels[idx]
-            if (Color.alpha(px) < 20 || colorDistance(px, bgColor) <= tolerance) {
-                visited[idx] = true
-                queue[tail++] = idx
+        fun visit(x: Int, y: Int) {
+            val i = y * w + x
+            if (seen[i]) return
+            val d = distance(px[i], bg)
+            if (Color.alpha(px[i]) < 20 || d <= tolerance) { seen[i] = true; queue[tail++] = i }
+            else if (d <= tolerance * 3) {
+                // Điểm mép bị pha màu nền: giảm độ đục để không còn quầng.
+                seen[i] = true
+                val a = 255 * (d - tolerance) / (tolerance * 2)
+                px[i] = GlassMath.withAlpha(px[i], min(Color.alpha(px[i]), a))
             }
         }
-
-        for (x in 0 until w) {
-            enqueueIfBg(x, 0)
-            enqueueIfBg(x, h - 1)
-        }
-        for (y in 0 until h) {
-            enqueueIfBg(0, y)
-            enqueueIfBg(w - 1, y)
-        }
-
+        for (x in 0 until w) { visit(x, 0); visit(x, h - 1) }
+        for (y in 0 until h) { visit(0, y); visit(w - 1, y) }
         while (head < tail) {
-            val idx = queue[head++]
-            pixels[idx] = Color.TRANSPARENT
-            val x = idx % w
-            val y = idx / w
-            if (x > 0) enqueueIfBg(x - 1, y)
-            if (x < w - 1) enqueueIfBg(x + 1, y)
-            if (y > 0) enqueueIfBg(x, y - 1)
-            if (y < h - 1) enqueueIfBg(x, y + 1)
+            val i = queue[head++]
+            px[i] = 0
+            val x = i % w
+            val y = i / w
+            if (x > 0) visit(x - 1, y)
+            if (x < w - 1) visit(x + 1, y)
+            if (y > 0) visit(x, y - 1)
+            if (y < h - 1) visit(x, y + 1)
         }
-
-        return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
-    private fun trimTransparentBounds(src: Bitmap): Bitmap {
+    private fun trim(src: Bitmap, minAlpha: Int = 20): Bitmap? {
         val w = src.width
         val h = src.height
-        val pixels = IntArray(w * h)
-        src.getPixels(pixels, 0, w, 0, 0, w, h)
-
-        var minX = w
-        var minY = h
-        var maxX = -1
-        var maxY = -1
-        for (y in 0 until h) {
-            val row = y * w
-            for (x in 0 until w) {
-                if ((pixels[row + x] ushr 24) > 18) {
-                    if (x < minX) minX = x
-                    if (x > maxX) maxX = x
-                    if (y < minY) minY = y
-                    if (y > maxY) maxY = y
-                }
+        val px = pixels(src)
+        var x0 = w; var y0 = h; var x1 = -1; var y1 = -1
+        for (y in 0 until h) for (x in 0 until w) {
+            if ((px[y * w + x] ushr 24) > minAlpha) {
+                if (x < x0) x0 = x
+                if (x > x1) x1 = x
+                if (y < y0) y0 = y
+                if (y > y1) y1 = y
             }
         }
-        if (maxX <= minX || maxY <= minY) return src
-        val rect = Rect(minX, minY, maxX + 1, maxY + 1)
-        return Bitmap.createBitmap(src, rect.left, rect.top, rect.width(), rect.height())
+        if (x1 <= x0 || y1 <= y0) return null
+        return if (x0 == 0 && y0 == 0 && x1 == w - 1 && y1 == h - 1) src else Bitmap.createBitmap(src, x0, y0, x1 - x0 + 1, y1 - y0 + 1)
     }
 
-    private fun extractDominantColor(bmp: Bitmap): Int {
-        val w = bmp.width
-        val h = bmp.height
-        var rSum = 0L
-        var gSum = 0L
-        var bSum = 0L
-        var weightSum = 0L
+    private fun edgeColor(body: Bitmap): Int {
+        val w = body.width
+        val h = body.height
+        var r = 0L; var g = 0L; var b = 0L; var n = 0L
+        for (i in 0 until 48) {
+            val a = i * Math.PI / 24
+            val x = (w / 2 + Math.cos(a) * w * 0.44).toInt().coerceIn(0, w - 1)
+            val y = (h / 2 + Math.sin(a) * h * 0.44).toInt().coerceIn(0, h - 1)
+            val c = body.getPixel(x, y)
+            if (Color.alpha(c) < 200) continue
+            r += Color.red(c); g += Color.green(c); b += Color.blue(c); n++
+        }
+        return if (n == 0L) dominant(body) else Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt())
+    }
+
+    private fun dominant(bmp: Bitmap): Int {
+        var r = 0L; var g = 0L; var b = 0L; var sum = 0L
         val hsv = FloatArray(3)
-
-        for (y in 0 until h step 4) {
-            for (x in 0 until w step 4) {
-                val px = bmp.getPixel(x, y)
-                if (Color.alpha(px) < 160) continue
-                Color.colorToHSV(px, hsv)
-                val weight = if (hsv[1] > 0.25f && hsv[2] > 0.2f) 6L else 1L
-                rSum += Color.red(px) * weight
-                gSum += Color.green(px) * weight
-                bSum += Color.blue(px) * weight
-                weightSum += weight
-            }
+        val px = pixels(bmp)
+        for (i in px.indices step 7) {
+            val c = px[i]
+            if (Color.alpha(c) < 160) continue
+            Color.colorToHSV(c, hsv)
+            val weight = if (hsv[1] > 0.25f && hsv[2] > 0.2f) 6L else 1L
+            r += Color.red(c) * weight; g += Color.green(c) * weight; b += Color.blue(c) * weight; sum += weight
         }
-        if (weightSum == 0L) return Color.parseColor("#2F80ED")
-        return Color.rgb((rSum / weightSum).toInt(), (gSum / weightSum).toInt(), (bSum / weightSum).toInt())
+        return if (sum == 0L) DEFAULT_TINT else Color.rgb((r / sum).toInt(), (g / sum).toInt(), (b / sum).toInt())
     }
 
-    private fun computeOpaqueRatio(bmp: Bitmap): Float {
-        var opaque = 0
-        var total = 0
-        for (y in 0 until bmp.height step 4) {
-            for (x in 0 until bmp.width step 4) {
-                total++
-                if (Color.alpha(bmp.getPixel(x, y)) > 40) opaque++
-            }
-        }
-        return if (total == 0) 0f else opaque.toFloat() / total
+    private fun coverage(bmp: Bitmap): Float {
+        val px = pixels(bmp)
+        return px.count { (it ushr 24) > 40 }.toFloat() / px.size.coerceAtLeast(1)
     }
 
-    private fun isMostlyDark(bmp: Bitmap): Boolean {
-        var lumSum = 0.0
-        var count = 0
-        for (y in 0 until bmp.height step 4) {
-            for (x in 0 until bmp.width step 4) {
-                val px = bmp.getPixel(x, y)
-                if (Color.alpha(px) < 100) continue
-                val lum = (0.299 * Color.red(px) + 0.587 * Color.green(px) + 0.114 * Color.blue(px)) / 255.0
-                lumSum += lum
-                count++
-            }
-        }
-        return count > 0 && (lumSum / count) < 0.26
+    private fun mostlyDark(bmp: Bitmap): Boolean {
+        var sum = 0.0
+        var n = 0
+        val px = pixels(bmp)
+        for (i in px.indices step 5) if ((px[i] ushr 24) >= 100) { sum += GlassMath.relativeLuminance(px[i]); n++ }
+        return n > 0 && sum / n < 0.26
     }
 
-    private fun colorDistance(c1: Int, c2: Int): Int {
-        return max(
-            abs(Color.red(c1) - Color.red(c2)),
-            max(abs(Color.green(c1) - Color.green(c2)), abs(Color.blue(c1) - Color.blue(c2)))
-        )
-    }
+    private fun distance(a: Int, b: Int): Int = max(
+        abs(Color.red(a) - Color.red(b)), max(abs(Color.green(a) - Color.green(b)), abs(Color.blue(a) - Color.blue(b)))
+    )
 }

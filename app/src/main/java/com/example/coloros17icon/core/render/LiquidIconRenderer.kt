@@ -1,27 +1,30 @@
 package com.example.coloros17icon.core.render
 
 import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.LightingColorFilter
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.SweepGradient
 import android.graphics.Typeface
-import com.example.coloros17icon.core.apps.IconRenderStrategy
-import com.example.coloros17icon.core.apps.NormalizedIconResult
 import java.util.Calendar
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 data class RenderConfig(
@@ -32,13 +35,13 @@ data class RenderConfig(
     val cornerDp: Int = preset.cornerDp,
     val shapeMode: IconShapeMode = preset.shapeMode,
     val glyphStyle: GlyphStyle = preset.glyphStyle,
-    val glyphScalePct: Int = 64,           // 45..100
-    val lightAngleDeg: Int = 90,          // 0..360
+    val glyphScalePct: Int = preset.glyphScalePct,
+    val lightAngleDeg: Int = 90,
     val shadowDepthPct: Int = preset.shadowDepthPct,
     val prismaticStrengthPct: Int = preset.prismaticStrengthPct,
-    val wallpaperTintArgb: Int? = null,    // Optional Wallpaper-Aware Caustic tint
-    val customAccentArgb: Int? = null,     // Optional unified accent color
-    val powerSaverAcrylicFallback: Boolean = false,
+    val wallpaperTintArgb: Int? = null,
+    val customAccentArgb: Int? = null,
+    val solidGlassFallback: Boolean = false,
     val showCloneBadge: Boolean = false,
     val showNotificationDot: Boolean = false,
     val customTextOrEmoji: String? = null,
@@ -46,713 +49,497 @@ data class RenderConfig(
 )
 
 /**
- * High-precision Multi-Layer Optical Liquid Glass Icon Renderer:
- * - Supports Smoked Slate Glass matching ColorOS 17 Keyboard, Full-Bleed Gloss, Dynamic Monet,
- *   and 3D Convex Prism Liquid Crystal (dispersion rim + suspended glyph + colored caustics).
- * - Supports Live Dynamic Calendar & Clock icons and 2x2 Glass Folder rendering.
+ * Dựng icon kính ColorOS 17 trên Canvas. Công thức nền, trường sáng và viền trùng với
+ * tools/iconforge/forge.py nên icon dựng trên máy khớp với icon có sẵn trong gói.
  */
 object LiquidIconRenderer {
 
-    fun renderIcon(
-        normalized: NormalizedIconResult,
-        config: RenderConfig,
-        outputSize: Int = 512,
-        androidCategory: Int = -1
-    ): Bitmap {
-        val out = Bitmap.createBitmap(outputSize, outputSize, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
+    /** Lề quanh khung icon, giống hệt icon tĩnh trong gói (6/192). */
+    const val PAD = 0.03125f
 
-        val pad = outputSize * 0.065f
-        val tileRect = RectF(pad, pad, outputSize - pad, outputSize - pad)
-        val clipPath = SquirclePathFactory.createShapePath(tileRect, config.shapeMode, config.cornerDp)
-        val strategy = config.forceStrategy ?: if (config.preset.isFullBleedGloss) IconRenderStrategy.FULL_BLEED_GLASS else normalized.strategy
-        val isPrism = config.preset.isPrismCrystal || config.prismaticStrengthPct >= 35
+    /** Tỉ lệ nét của các lớp gl_* khi xuất từ bộ dựng. */
+    private const val FRAMED_SCALE = 66f
 
-        // Compute harmonized tint colors
-        val brandColor = if (GlobalCategoryPalette.isNeutralColor(normalized.brandColor)) {
-            val catTint = GlobalCategoryPalette.fallbackTintForCategory(androidCategory, config.preset.isDark)
-            catTint.endArgb
-        } else {
-            normalized.brandColor
+    private class Look(
+        val top: Int,
+        val bottom: Int,
+        val alpha: Int,
+        val light: Boolean,
+        val dark: Boolean
+    )
+
+    private class Frame(val size: Int, cfg: RenderConfig) {
+        val pad = size * PAD
+        val rect = RectF(pad, pad, size - pad, size - pad)
+        val path: Path = SquirclePathFactory.createShapePath(rect, cfg.shapeMode, cfg.cornerDp)
+        val cx = size * 0.5f
+        val cy = size * 0.5f
+    }
+
+    fun render(art: IconArt, cfg: RenderConfig, size: Int): Bitmap = draw(cfg, size, lookFor(art, cfg)) { canvas, frame, look ->
+        val text = cfg.customTextOrEmoji?.trim().orEmpty()
+        when {
+            text.isNotEmpty() -> drawText(canvas, frame, text, cfg, look)
+            usesArtwork(art, cfg) -> drawArtwork(canvas, frame, art.artwork!!, cfg)
+            art.glyph != null -> drawGlyph(canvas, frame, art.glyph, art, cfg, look)
+            art.artwork != null -> drawInsetArtwork(canvas, frame, art.artwork, cfg, look)
         }
+    }
 
-        val effectiveCausticColor = when {
-            config.wallpaperTintArgb != null -> GlassMath.blendArgb(brandColor, config.wallpaperTintArgb, 0.35f)
-            config.customAccentArgb != null -> GlassMath.blendArgb(brandColor, config.customAccentArgb, 0.30f)
-            else -> brandColor
-        }
+    /** Icon Lịch sống: hiện đúng thứ và ngày hôm nay. */
+    fun renderCalendar(cfg: RenderConfig, size: Int, date: Calendar = Calendar.getInstance()): Bitmap =
+        renderCalendarDay(cfg, size, date.get(Calendar.DAY_OF_MONTH), vietnameseWeekday(date))
 
-        // LAYER 0: Ambient Drop Shadow OR Prism Colored Caustic Projection beneath tile
-        drawBaseShadowOrCaustic(canvas, tileRect, clipPath, config, effectiveCausticColor, isPrism, outputSize)
-
-        // Clip everything inside the mathematical Squircle / Cushion-3D contour
-        val saveClip = canvas.save()
-        canvas.clipPath(clipPath)
-
-        // LAYER 1: Multi-Layer Glass Body (or Full-Bleed Game Artwork)
-        if (strategy == IconRenderStrategy.FULL_BLEED_GLASS && config.customTextOrEmoji.isNullOrBlank()) {
-            drawFullBleedArtwork(canvas, tileRect, normalized.bitmap, config)
-        } else {
-            drawGlassBackdrop(canvas, tileRect, config, brandColor, androidCategory, isPrism)
-            // LAYER 2: Floating / Suspended 3D Glyph (or custom text/emoji)
-            if (!config.customTextOrEmoji.isNullOrBlank()) {
-                drawCustomTextGlyph(canvas, tileRect, config.customTextOrEmoji.trim(), config)
+    /** [dayOfMonth] = 0 vẽ lưới ngày không số, dùng cho ảnh tĩnh để không bao giờ sai ngày. [weekday] rỗng cho bộ 31 ảnh ngày của gói icon: launcher chỉ đổi theo ngày, không biết thứ. */
+    fun renderCalendarDay(cfg: RenderConfig, size: Int, dayOfMonth: Int, weekday: String = ""): Bitmap {
+        val glass = cfg.preset.style == TileStyle.SLATE || cfg.preset.style == TileStyle.CLEAR
+        val look = if (glass) lookForStyle(cfg, Color.WHITE, 0xFFE3EAF5.toInt(), IconTone.LIGHT)
+        else Look(Color.WHITE, 0xFFE3EAF5.toInt(), 255, light = true, dark = false)
+        return draw(cfg, size, look) { canvas, f, _ ->
+            val r = f.rect
+            val header = cfg.customAccentArgb ?: 0xFFFF5A50.toInt()
+            val bandBottom = r.top + r.height() * 0.30f
+            canvas.drawRect(r.left, r.top, r.right, bandBottom, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(0f, r.top, 0f, bandBottom,
+                    GlassMath.blendArgb(header, Color.WHITE, 0.18f), header, Shader.TileMode.CLAMP)
+            })
+            val bandY = (r.top + bandBottom) / 2f + size * 0.008f
+            if (weekday.isNotEmpty()) {
+                drawCentered(canvas, weekday, f.cx, bandY, textPaint(size * 0.118f, Color.WHITE).apply { letterSpacing = 0.03f }, r.width() * 0.8f)
             } else {
-                drawFloatingGlyph(canvas, tileRect, normalized, config, isPrism)
+                val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+                canvas.drawCircle(r.left + r.width() * 0.33f, bandY, r.width() * 0.046f, dot)
+                canvas.drawCircle(r.left + r.width() * 0.67f, bandY, r.width() * 0.046f, dot)
+            }
+            if (dayOfMonth == 0) {
+                val dot = Paint(Paint.ANTI_ALIAS_FLAG)
+                for (row in 0 until 3) for (col in 0 until 4) {
+                    val today = row == 1 && col == 2
+                    dot.color = if (today) header else if (glass) 0xE6FFFFFF.toInt() else 0xFF8494AD.toInt()
+                    canvas.drawCircle(r.left + r.width() * (0.23f + col * 0.18f), r.top + r.height() * (0.455f + row * 0.165f), r.width() * (if (today) 0.064f else 0.040f), dot)
+                }
+                return@draw
+            }
+            val day = textPaint(size * 0.44f, if (glass) Color.WHITE else 0xFF223046.toInt())
+            if (glass) day.setShadowLayer(size * 0.02f, 0f, size * 0.012f, 0x55000000)
+            drawCentered(canvas, dayOfMonth.toString(), f.cx, (bandBottom + r.bottom) / 2f - size * 0.012f, day, r.width() * 0.8f)
+        }
+    }
+
+    /** Icon Đồng hồ: ảnh tĩnh luôn chỉ 10:09. [withHands] = false khi kim do AnalogClock của widget vẽ và tự chạy. */
+    fun renderClock(cfg: RenderConfig, size: Int, withHands: Boolean = true): Bitmap =
+        draw(cfg, size, lookForStyle(cfg, 0xFF5B6B86.toInt(), 0xFF1D2738.toInt(), IconTone.DARK)) { canvas, f, look ->
+            val radius = size * 0.292f
+            shadowOf(canvas, size, cfg, look) { c, p -> c.drawCircle(f.cx, f.cy, radius, p) }
+            canvas.drawCircle(f.cx, f.cy, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(0f, f.cy - radius, 0f, f.cy + radius, Color.WHITE, 0xFFE9EEF6.toInt(), Shader.TileMode.CLAMP)
+            })
+            val ink = 0xFF263349.toInt()
+            val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
+            for (i in 0 until 12) {
+                val a = i * PI / 6
+                val rr = if (i % 3 == 0) size * 0.0135f else size * 0.0065f
+                canvas.drawCircle(f.cx + (cos(a) * radius * 0.82f).toFloat(), f.cy + (sin(a) * radius * 0.82f).toFloat(), rr, tick)
+            }
+            if (withHands) {
+                hand(canvas, f, 10.15 * 30, size * 0.155f, size * 0.036f, ink)
+                hand(canvas, f, 9.0 * 6, size * 0.225f, size * 0.028f, ink)
+                canvas.drawCircle(f.cx, f.cy, size * 0.026f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFF6B2C.toInt() })
             }
         }
 
-        // LAYER 3: Optical Surface Sheen & Convex 3D Dome Specular Highlight
-        drawSurfaceSheen(canvas, tileRect, config, isPrism)
-
-        // LAYER 4: Specular Bevel Rim (or Iridescent Prismatic Dispersion Rim)
-        drawSpecularOrPrismaticRim(canvas, tileRect, clipPath, config, effectiveCausticColor, isPrism, outputSize)
-
-        canvas.restoreToCount(saveClip)
-
-        // LAYER 5: Optional App Cloner Glass Micro-Badge (bottom-right)
-        if (config.showCloneBadge) {
-            drawCloneGlassBadge(canvas, tileRect, outputSize)
+    /** Thư mục kính 2x2. */
+    fun renderFolder(minis: List<Bitmap>, cfg: RenderConfig, size: Int): Bitmap {
+        val glass = cfg.copy(customTextOrEmoji = null)
+        val look = Look(0xFFF4F8FF.toInt(), 0xFFB9C9E4.toInt(), 96, light = false, dark = false)
+        return draw(glass, size, look) { canvas, f, _ ->
+            val inner = f.rect.width() * 0.105f
+            val gap = f.rect.width() * 0.05f
+            val cell = (f.rect.width() - inner * 2 - gap) / 2f
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            minis.take(4).forEachIndexed { i, bmp ->
+                val l = f.rect.left + inner + (i % 2) * (cell + gap)
+                val t = f.rect.top + inner + (i / 2) * (cell + gap)
+                canvas.drawBitmap(bmp, null, RectF(l, t, l + cell, t + cell), paint)
+            }
         }
-
-        // LAYER 6: Optional Live Glass Notification Dot (top-right, for 1x1 Widget)
-        if (config.showNotificationDot) {
-            drawNotificationGlassDot(canvas, tileRect, effectiveCausticColor, outputSize)
-        }
-
-        return out
     }
 
-    /**
-     * Renders a Live Dynamic Calendar icon displaying today's real Vietnamese weekday & day number.
-     */
-    fun renderDynamicCalendarIcon(config: RenderConfig, outputSize: Int = 512): Bitmap {
-        val cal = Calendar.getInstance()
-        val dayNum = cal.get(Calendar.DAY_OF_MONTH).toString()
-        val weekday = when (cal.get(Calendar.DAY_OF_WEEK)) {
-            Calendar.MONDAY -> "THỨ 2"
-            Calendar.TUESDAY -> "THỨ 3"
-            Calendar.WEDNESDAY -> "THỨ 4"
-            Calendar.THURSDAY -> "THỨ 5"
-            Calendar.FRIDAY -> "THỨ 6"
-            Calendar.SATURDAY -> "THỨ 7"
-            else -> "CHỦ NHẬT"
-        }
+    // ------------------------------------------------------------------ khung dựng chung
 
-        val out = Bitmap.createBitmap(outputSize, outputSize, Bitmap.Config.ARGB_8888)
+    private inline fun draw(cfg: RenderConfig, size: Int, look: Look, content: (Canvas, Frame, Look) -> Unit): Bitmap {
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        val pad = outputSize * 0.065f
-        val tileRect = RectF(pad, pad, outputSize - pad, outputSize - pad)
-        val clipPath = SquirclePathFactory.createShapePath(tileRect, config.shapeMode, config.cornerDp)
-        val accent = config.customAccentArgb ?: Color.parseColor("#E53935")
-        val isPrism = config.preset.isPrismCrystal || config.prismaticStrengthPct >= 35
+        val f = Frame(size, cfg)
+        drawDropShadow(canvas, f, cfg, look)
 
-        drawBaseShadowOrCaustic(canvas, tileRect, clipPath, config, accent, isPrism, outputSize)
-        val save = canvas.save()
-        canvas.clipPath(clipPath)
-        drawGlassBackdrop(canvas, tileRect, config, accent, 7, isPrism)
+        val layer = canvas.saveLayer(0f, 0f, size.toFloat(), size.toFloat(), null)
+        drawTile(canvas, f, cfg, look)
+        content(canvas, f, look)
+        drawContour(canvas, f, cfg, look)
+        // Cắt mép bằng fill nghịch đảo để viền luôn khử răng cưa.
+        val outside = Path(f.path).apply { fillType = Path.FillType.INVERSE_WINDING }
+        canvas.drawPath(outside, Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
+        canvas.restoreToCount(layer)
 
-        // Top translucent header band
-        val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = GlassMath.withAlpha(accent, if (config.preset.isDark) 150 else 190)
-        }
-        canvas.drawRect(tileRect.left, tileRect.top, tileRect.right, tileRect.top + tileRect.height() * 0.30f, headerPaint)
-
-        val wdPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            textSize = tileRect.height() * 0.125f
-        }
-        canvas.drawText(weekday, tileRect.centerX(), tileRect.top + tileRect.height() * 0.21f, wdPaint)
-
-        val dayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (config.preset.isDark) Color.WHITE else Color.parseColor("#162133")
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            textSize = tileRect.height() * 0.44f
-            setShadowLayer(outputSize * 0.02f, 0f, outputSize * 0.015f, Color.argb(65, 0, 0, 0))
-        }
-        val fm = dayPaint.fontMetrics
-        val textY = tileRect.top + tileRect.height() * 0.66f - (fm.ascent + fm.descent) * 0.5f
-        canvas.drawText(dayNum, tileRect.centerX(), textY, dayPaint)
-
-        drawSurfaceSheen(canvas, tileRect, config, isPrism)
-        drawSpecularOrPrismaticRim(canvas, tileRect, clipPath, config, accent, isPrism, outputSize)
-        canvas.restoreToCount(save)
+        if (cfg.showCloneBadge) drawCloneBadge(canvas, f)
+        if (cfg.showNotificationDot) drawDot(canvas, f)
         return out
     }
 
-    /**
-     * Renders a Live Dynamic Clock icon with real-time hour & minute hands on Liquid Glass.
-     */
-    fun renderDynamicClockIcon(config: RenderConfig, outputSize: Int = 512): Bitmap {
-        val cal = Calendar.getInstance()
-        val hour = cal.get(Calendar.HOUR)
-        val minute = cal.get(Calendar.MINUTE)
-
-        val out = Bitmap.createBitmap(outputSize, outputSize, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        val pad = outputSize * 0.065f
-        val tileRect = RectF(pad, pad, outputSize - pad, outputSize - pad)
-        val clipPath = SquirclePathFactory.createShapePath(tileRect, config.shapeMode, config.cornerDp)
-        val accent = config.customAccentArgb ?: Color.parseColor("#2F80ED")
-        val isPrism = config.preset.isPrismCrystal || config.prismaticStrengthPct >= 35
-
-        drawBaseShadowOrCaustic(canvas, tileRect, clipPath, config, accent, isPrism, outputSize)
-        val save = canvas.save()
-        canvas.clipPath(clipPath)
-        drawGlassBackdrop(canvas, tileRect, config, accent, 7, isPrism)
-
-        val cx = tileRect.centerX()
-        val cy = tileRect.centerY()
-        val dialR = tileRect.width() * 0.36f
-        val fg = if (config.preset.isDark) Color.WHITE else Color.parseColor("#182438")
-
-        // Subtle glass dial ring
-        val dialPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            color = if (config.preset.isDark) Color.argb(40, 255, 255, 255) else Color.argb(110, 255, 255, 255)
-        }
-        canvas.drawCircle(cx, cy, dialR, dialPaint)
-
-        // 12 hour ticks
-        val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = GlassMath.withAlpha(fg, 175)
-            strokeCap = Paint.Cap.ROUND
-        }
-        for (i in 0 until 12) {
-            val angle = (i * 30.0 - 90.0) * PI / 180.0
-            val major = i % 3 == 0
-            tickPaint.strokeWidth = outputSize * (if (major) 0.011f else 0.006f)
-            val rIn = dialR * (if (major) 0.78f else 0.85f)
-            val rOut = dialR * 0.94f
-            canvas.drawLine(
-                (cx + cos(angle) * rIn).toFloat(),
-                (cy + sin(angle) * rIn).toFloat(),
-                (cx + cos(angle) * rOut).toFloat(),
-                (cy + sin(angle) * rOut).toFloat(),
-                tickPaint
-            )
-        }
-
-        // Hour hand
-        val hAngle = ((hour + minute / 60.0) * 30.0 - 90.0) * PI / 180.0
-        val handPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = fg
-            strokeCap = Paint.Cap.ROUND
-            strokeWidth = outputSize * 0.022f
-        }
-        canvas.drawLine(cx, cy, (cx + cos(hAngle) * dialR * 0.52f).toFloat(), (cy + sin(hAngle) * dialR * 0.52f).toFloat(), handPaint)
-
-        // Minute hand
-        val mAngle = (minute * 6.0 - 90.0) * PI / 180.0
-        handPaint.strokeWidth = outputSize * 0.015f
-        handPaint.color = accent
-        canvas.drawLine(cx, cy, (cx + cos(mAngle) * dialR * 0.74f).toFloat(), (cy + sin(mAngle) * dialR * 0.74f).toFloat(), handPaint)
-
-        // Center pivot
-        val pivotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-        canvas.drawCircle(cx, cy, outputSize * 0.02f, pivotPaint)
-
-        drawSurfaceSheen(canvas, tileRect, config, isPrism)
-        drawSpecularOrPrismaticRim(canvas, tileRect, clipPath, config, accent, isPrism, outputSize)
-        canvas.restoreToCount(save)
-        return out
-    }
-
-    /**
-     * Renders a ColorOS 17 Glass Folder icon containing up to 4 miniature rendered glass icons (2x2).
-     */
-    fun renderGlassFolder(miniIcons: List<Bitmap>, config: RenderConfig, outputSize: Int = 512): Bitmap {
-        val out = Bitmap.createBitmap(outputSize, outputSize, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        val pad = outputSize * 0.055f
-        val tileRect = RectF(pad, pad, outputSize - pad, outputSize - pad)
-        val clipPath = SquirclePathFactory.createShapePath(tileRect, config.shapeMode, config.cornerDp)
-        val isPrism = config.preset.isPrismCrystal || config.prismaticStrengthPct >= 35
-        val accent = config.customAccentArgb ?: Color.parseColor("#3B82F6")
-
-        drawBaseShadowOrCaustic(canvas, tileRect, clipPath, config, accent, isPrism, outputSize)
-        val save = canvas.save()
-        canvas.clipPath(clipPath)
-
-        // Folder frosted container (slightly softer translucent backdrop)
-        val folderCfg = config.copy(panelOpacityPct = (config.panelOpacityPct * 0.78f).toInt().coerceIn(28, 82))
-        drawGlassBackdrop(canvas, tileRect, folderCfg, accent, -1, isPrism)
-
-        val innerPad = tileRect.width() * 0.11f
-        val gap = tileRect.width() * 0.06f
-        val cell = (tileRect.width() - innerPad * 2 - gap) / 2f
-        val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-
-        for (idx in 0 until min(4, miniIcons.size)) {
-            val col = idx % 2
-            val row = idx / 2
-            val left = tileRect.left + innerPad + col * (cell + gap)
-            val top = tileRect.top + innerPad + row * (cell + gap)
-            canvas.drawBitmap(miniIcons[idx], null, RectF(left, top, left + cell, top + cell), bmpPaint)
-        }
-
-        drawSurfaceSheen(canvas, tileRect, config, isPrism)
-        drawSpecularOrPrismaticRim(canvas, tileRect, clipPath, config, accent, isPrism, outputSize)
-        canvas.restoreToCount(save)
-        return out
-    }
-
-    private fun drawBaseShadowOrCaustic(
-        canvas: Canvas,
-        rect: RectF,
-        clipPath: Path,
-        config: RenderConfig,
-        causticColor: Int,
-        isPrism: Boolean,
-        size: Int
-    ) {
-        val depth = config.shadowDepthPct.coerceIn(0, 100) / 100f
-        if (depth <= 0.01f) return
-        val rad = config.lightAngleDeg * PI / 180.0
-        val dx = (-cos(rad) * size * 0.022f * depth).toFloat()
-        val dy = (-sin(rad) * size * 0.024f * depth + size * 0.014f * depth).toFloat()
-
-        if (isPrism) {
-            // Colored optical caustic light projection beneath the crystal block
-            val causticPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(
-                    rect.centerX() + dx * 1.4f,
-                    rect.bottom - size * 0.02f,
-                    rect.width() * 0.56f,
-                    intArrayOf(
-                        GlassMath.withAlpha(causticColor, (125 * depth).toInt()),
-                        GlassMath.withAlpha(Color.parseColor("#38D9D9"), (72 * depth).toInt()),
-                        Color.TRANSPARENT
-                    ),
-                    floatArrayOf(0f, 0.55f, 1f),
-                    Shader.TileMode.CLAMP
-                )
+    private fun usesArtwork(art: IconArt, cfg: RenderConfig): Boolean {
+        if (art.artwork == null) return false
+        return when (cfg.forceStrategy) {
+            IconRenderStrategy.FULL_BLEED_GLASS -> true
+            IconRenderStrategy.FLOATING_GLYPH -> art.glyph == null
+            null -> when (cfg.preset.style) {
+                TileStyle.FLUID, TileStyle.GLOSS -> true
+                else -> art.preferArtwork
             }
-            canvas.drawOval(
-                rect.left - size * 0.02f + dx,
-                rect.bottom - size * 0.14f,
-                rect.right + size * 0.02f + dx,
-                rect.bottom + size * 0.06f,
-                causticPaint
-            )
-        } else {
-            // Soft ambient ColorOS depth shadow
-            val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.argb((68 * depth).toInt(), 8, 14, 28)
-                setShadowLayer(size * 0.045f * depth, dx, dy, Color.argb((95 * depth).toInt(), 8, 14, 28))
-            }
-            canvas.save()
-            canvas.translate(dx * 0.4f, dy * 0.5f)
-            canvas.drawPath(clipPath, shadowPaint)
-            canvas.restore()
         }
     }
 
-    private fun drawGlassBackdrop(
-        canvas: Canvas,
-        rect: RectF,
-        config: RenderConfig,
-        brandColor: Int,
-        androidCategory: Int,
-        isPrism: Boolean
-    ) {
-        val preset = config.preset
-        val (rawStart, rawEnd) = when {
-            preset.useDynamicWallpaper && config.wallpaperTintArgb != null -> {
-                val pair = GlobalCategoryPalette.harmonizeBrandGlass(config.wallpaperTintArgb, preset.isDark)
-                pair.startArgb to pair.endArgb
+    private fun lookFor(art: IconArt, cfg: RenderConfig): Look = lookForStyle(cfg, art.top, art.bottom, art.tone)
+
+    private fun lookForStyle(cfg: RenderConfig, top: Int, bottom: Int, tone: IconTone): Look {
+        val p = cfg.preset
+        var pct = cfg.panelOpacityPct
+        // Tiết kiệm pin: hệ thống tắt hiệu ứng mờ nên kính trong được làm đặc hơn cho dễ đọc.
+        if (cfg.solidGlassFallback && p.style == TileStyle.CLEAR) pct = max(pct, 58)
+        val alpha = (pct.coerceIn(10, 100) * 255) / 100
+        val accent = cfg.customAccentArgb
+        return when (p.style) {
+            TileStyle.FLUID, TileStyle.GLOSS ->
+                if (accent != null) Look(GlassMath.blendArgb(accent, Color.WHITE, 0.26f), GlassMath.blendArgb(accent, Color.BLACK, 0.12f), alpha, false, false)
+                else Look(top, bottom, alpha, tone == IconTone.LIGHT, tone == IconTone.DARK)
+            TileStyle.CLEAR -> {
+                val tint = accent ?: cfg.wallpaperTintArgb
+                val base = 0xFFF3F7FF.toInt()
+                Look(if (tint != null) GlassMath.blendArgb(base, tint, 0.18f) else base,
+                    if (tint != null) GlassMath.blendArgb(0xFFC6D5EE.toInt(), tint, 0.30f) else 0xFFC6D5EE.toInt(), alpha, false, false)
             }
-            preset.useBrandGradient && preset.overrideBgStart == null -> {
-                val pair = GlobalCategoryPalette.harmonizeBrandGlass(brandColor, preset.isDark)
-                pair.startArgb to pair.endArgb
+            TileStyle.SLATE -> {
+                val a = GlassMath.parseHexColorOrNull(p.bgTop.orEmpty()) ?: 0xFF3B485E.toInt()
+                val b = GlassMath.parseHexColorOrNull(p.bgBottom.orEmpty()) ?: 0xFF1B2433.toInt()
+                if (accent != null) Look(GlassMath.blendArgb(a, accent, 0.35f), GlassMath.blendArgb(b, accent, 0.25f), alpha, false, true)
+                else Look(a, b, alpha, false, true)
             }
-            preset.overrideBgStart != null && preset.overrideBgEnd != null -> {
-                val s = GlassMath.parseHexColorOrNull(preset.overrideBgStart) ?: Color.parseColor("#18202F")
-                val e = GlassMath.parseHexColorOrNull(preset.overrideBgEnd) ?: Color.parseColor("#0D121D")
-                s to e
+            TileStyle.MONET -> {
+                val tint = accent ?: cfg.wallpaperTintArgb ?: 0xFF2F80ED.toInt()
+                val vivid = ensureMidTone(tint)
+                Look(GlassMath.blendArgb(vivid, Color.WHITE, 0.30f), GlassMath.blendArgb(vivid, Color.BLACK, 0.18f), alpha, false, false)
             }
-            else -> {
-                val pair = GlobalCategoryPalette.fallbackTintForCategory(androidCategory, preset.isDark)
-                pair.startArgb to pair.endArgb
-            }
-        }
-
-        // Power-saver Acrylic Fallback boosts opacity smoothly so transparent widgets stay crisp when blur is disabled
-        val blurBoost = if (config.powerSaverAcrylicFallback) (config.blurRadius * 0.28f).toInt() else (config.blurRadius * 0.08f).toInt()
-        val effectiveOpacity = (config.panelOpacityPct + blurBoost).coerceIn(18, 98)
-        val alpha = (effectiveOpacity * 255 / 100).coerceIn(40, 250)
-
-        val startCol = GlassMath.withAlpha(rawStart, alpha)
-        val endCol = GlassMath.withAlpha(rawEnd, (alpha * 0.94f).toInt().coerceIn(36, 250))
-
-        val angleRad = config.lightAngleDeg * PI / 180.0
-        val gx = (cos(angleRad) * rect.width() * 0.5f).toFloat()
-        val gy = (sin(angleRad) * rect.height() * 0.5f).toFloat()
-
-        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                rect.centerX() - gx, rect.centerY() - gy,
-                rect.centerX() + gx, rect.centerY() + gy,
-                startCol, endCol, Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(rect, bgPaint)
-
-        // Brand inner color glow / Wallpaper-aware refraction glow
-        val glowAlpha = when {
-            preset.isNeonEdge -> 115
-            isPrism -> 95
-            preset.isDark -> 68
-            else -> 58
-        }
-        val glowCenterColor = config.wallpaperTintArgb?.let {
-            GlassMath.blendArgb(brandColor, it, 0.30f)
-        } ?: brandColor
-
-        val innerGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                rect.centerX(),
-                rect.centerY() + rect.height() * 0.08f,
-                rect.width() * 0.62f,
-                GlassMath.withAlpha(glowCenterColor, glowAlpha),
-                Color.TRANSPARENT,
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(rect, innerGlowPaint)
-
-        // Subtle frosted acrylic micro-scatter layer proportional to blurRadius
-        val frostStrength = (config.blurRadius / 80f).coerceIn(0f, 1f)
-        if (frostStrength > 0.05f && !isPrism) {
-            val frostPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                val frostCol = if (preset.isDark) Color.WHITE else Color.parseColor("#FFFFFF")
-                color = GlassMath.withAlpha(frostCol, ((if (preset.isDark) 14 else 38) * frostStrength).toInt())
-            }
-            canvas.drawRect(rect, frostPaint)
         }
     }
 
-    private fun drawFullBleedArtwork(
-        canvas: Canvas,
-        rect: RectF,
-        artwork: Bitmap,
-        config: RenderConfig
-    ) {
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        // Slight 3% zoom bleed to eliminate any thin edge seams on full-bleed icons
-        val bleed = rect.width() * 0.02f
-        val bleedRect = RectF(rect.left - bleed, rect.top - bleed, rect.right + bleed, rect.bottom + bleed)
-        canvas.drawBitmap(artwork, null, bleedRect, paint)
-
-        // Subtle vignette so full-bleed games sit harmoniously beside glass system icons
-        val vignette = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                rect.centerX(), rect.centerY(), rect.width() * 0.68f,
-                Color.TRANSPARENT,
-                Color.argb(if (config.preset.isDark) 90 else 45, 8, 12, 22),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(rect, vignette)
+    /** Kéo màu quá sáng hoặc quá tối về vùng giữa để biểu tượng trắng luôn đọc được. */
+    private fun ensureMidTone(argb: Int): Int {
+        val hsv = FloatArray(3)
+        Color.colorToHSV(argb, hsv)
+        hsv[1] = hsv[1].coerceIn(0.28f, 0.82f)
+        hsv[2] = hsv[2].coerceIn(0.46f, 0.80f)
+        return Color.HSVToColor(hsv)
     }
 
-    private fun drawFloatingGlyph(
-        canvas: Canvas,
-        rect: RectF,
-        normalized: NormalizedIconResult,
-        config: RenderConfig,
-        isPrism: Boolean
-    ) {
-        val src = normalized.bitmap
-        val scaleFactor = config.glyphScalePct.coerceIn(45, 96) / 100f
-        val maxDim = rect.width() * scaleFactor
-        val ratio = min(maxDim / src.width.coerceAtLeast(1), maxDim / src.height.coerceAtLeast(1))
-        val drawW = src.width * ratio
-        val drawH = src.height * ratio
-        val dst = RectF(
-            rect.centerX() - drawW * 0.5f,
-            rect.centerY() - drawH * 0.5f,
-            rect.centerX() + drawW * 0.5f,
-            rect.centerY() + drawH * 0.5f
-        )
-
-        val shadowShift = rect.width() * 0.022f * (config.shadowDepthPct / 100f)
-
-        // Auto Contrast Guard: protect dark logos (X, ChatGPT, Notion, Uber, GitHub) on dark glass!
-        val effectiveGlyphStyle = if (
-            (config.glyphStyle == GlyphStyle.ORIGINAL_BRAND || config.glyphStyle == GlyphStyle.MUTED_BRAND) &&
-            config.preset.isDark &&
-            normalized.isDarkGlyph
-        ) {
-            GlyphStyle.WHITE_3D
-        } else {
-            config.glyphStyle
-        }
-
-        // Contact shadow under floating glyph
-        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            colorFilter = PorterDuffColorFilter(
-                Color.argb(if (isPrism) 95 else 68, 5, 10, 20),
-                PorterDuff.Mode.SRC_IN
-            )
-        }
-        val shadowRect = RectF(dst).apply { offset(shadowShift * 0.7f, shadowShift * 1.15f) }
-        canvas.drawBitmap(src, null, shadowRect, shadowPaint)
-
-        // Subtle luminous halo for suspended 3D crystal look
-        if (isPrism || config.preset.isNeonEdge) {
-            val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(
-                    rect.centerX(), rect.centerY(), drawW * 0.65f,
-                    GlassMath.withAlpha(normalized.brandColor, 76),
-                    Color.TRANSPARENT,
-                    Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawCircle(rect.centerX(), rect.centerY(), drawW * 0.65f, haloPaint)
-        }
-
-        val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        when (effectiveGlyphStyle) {
-            GlyphStyle.MUTED_BRAND -> {
-                // Proposal #3: Desaturate ~22% so brand hues stay calm & cohesive with Smoked Slate Keyboard
-                val cm = ColorMatrix().apply { setSaturation(0.78f) }
-                glyphPaint.colorFilter = ColorMatrixColorFilter(cm)
-            }
-            GlyphStyle.ORIGINAL_BRAND -> {
-                val cm = ColorMatrix().apply { setSaturation(1.06f) }
-                glyphPaint.colorFilter = ColorMatrixColorFilter(cm)
-            }
-            GlyphStyle.WHITE_3D -> {
-                glyphPaint.colorFilter = PorterDuffColorFilter(Color.parseColor("#F5F9FF"), PorterDuff.Mode.SRC_IN)
-            }
-            GlyphStyle.MONO_TINT -> {
-                val tint = config.customAccentArgb ?: if (config.preset.isDark) Color.parseColor("#93C5FD") else Color.parseColor("#1D4ED8")
-                glyphPaint.colorFilter = PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN)
-            }
-        }
-        canvas.drawBitmap(src, null, dst, glyphPaint)
-    }
-
-    private fun drawCustomTextGlyph(
-        canvas: Canvas,
-        rect: RectF,
-        text: String,
-        config: RenderConfig
-    ) {
+    private fun drawDropShadow(canvas: Canvas, f: Frame, cfg: RenderConfig, look: Look) {
+        val depth = cfg.shadowDepthPct.coerceIn(0, 100) / 50f
+        if (depth <= 0.02f) return
+        val rad = (cfg.lightAngleDeg * PI / 180.0)
+        val dx = (-cos(rad) * f.size * 0.008 * depth).toFloat()
+        val dy = (sin(rad) * f.size * 0.008 * depth).toFloat()
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            color = if (config.preset.isDark) Color.WHITE else Color.parseColor("#142033")
-            val factor = when {
-                text.length <= 2 -> 0.44f
-                text.length <= 4 -> 0.30f
-                else -> 0.21f
-            }
-            textSize = rect.width() * factor * (config.glyphScalePct / 68f)
-            setShadowLayer(rect.width() * 0.03f, 0f, rect.width() * 0.015f, Color.argb(80, 0, 0, 0))
+            color = GlassMath.withAlpha(GlassMath.blendArgb(Color.BLACK, look.bottom, if (look.light) 0.55f else 0.30f), (78 * min(depth, 1.6f)).toInt())
+            maskFilter = BlurMaskFilter(f.size * 0.022f, BlurMaskFilter.Blur.NORMAL)
         }
-        val fm = p.fontMetrics
-        val y = rect.centerY() - (fm.ascent + fm.descent) * 0.5f
-        canvas.drawText(text.take(8), rect.centerX(), y, p)
-    }
-
-    private fun drawSurfaceSheen(
-        canvas: Canvas,
-        rect: RectF,
-        config: RenderConfig,
-        isPrism: Boolean
-    ) {
-        val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        if (isPrism) {
-            // Convex 3D optical glass dome specular arc across upper-left curve
-            sheenPaint.shader = LinearGradient(
-                rect.left, rect.top,
-                rect.centerX() + rect.width() * 0.15f, rect.centerY() + rect.height() * 0.10f,
-                intArrayOf(
-                    Color.argb(145, 255, 255, 255),
-                    Color.argb(46, 230, 246, 255),
-                    Color.TRANSPARENT
-                ),
-                floatArrayOf(0f, 0.42f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            val domeRect = RectF(
-                rect.left + rect.width() * 0.05f,
-                rect.top + rect.height() * 0.04f,
-                rect.right - rect.width() * 0.05f,
-                rect.top + rect.height() * 0.54f
-            )
-            canvas.drawOval(domeRect, sheenPaint)
-
-            // Secondary bottom-right internal refraction bounce
-            val bouncePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = RadialGradient(
-                    rect.right - rect.width() * 0.18f,
-                    rect.bottom - rect.height() * 0.16f,
-                    rect.width() * 0.34f,
-                    Color.argb(62, 180, 232, 255),
-                    Color.TRANSPARENT,
-                    Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawRect(rect, bouncePaint)
-        } else {
-            // Classic ColorOS 17 sleek top-half liquid sheen
-            val alphaTop = if (config.preset.isDark) 58 else 110
-            sheenPaint.shader = LinearGradient(
-                rect.left, rect.top,
-                rect.left, rect.top + rect.height() * 0.48f,
-                Color.argb(alphaTop, 255, 255, 255),
-                Color.TRANSPARENT,
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawRect(rect.left, rect.top, rect.right, rect.top + rect.height() * 0.48f, sheenPaint)
+        canvas.save()
+        canvas.translate(dx, dy)
+        canvas.drawPath(f.path, p)
+        canvas.restore()
+        if (look.alpha < 250) {
+            canvas.drawPath(f.path, Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
         }
     }
 
-    private fun drawSpecularOrPrismaticRim(
-        canvas: Canvas,
-        rect: RectF,
-        clipPath: Path,
-        config: RenderConfig,
-        brandColor: Int,
-        isPrism: Boolean,
-        size: Int
-    ) {
-        val glow = config.borderGlowPct.coerceIn(0, 100) / 100f
+    private fun drawTile(canvas: Canvas, f: Frame, cfg: RenderConfig, look: Look) {
+        val r = f.rect
+        val w = r.width()
+        fun x(u: Float) = r.left + u * w
+        fun y(v: Float) = r.top + v * w
+        val big = RectF(r.left - w * 0.5f, r.top - w * 0.5f, r.right + w * 0.5f, r.bottom + w * 0.5f)
+
+        canvas.save()
+        canvas.rotate(cfg.lightAngleDeg - 90f, f.cx, f.cy)
+        val base = Paint(Paint.ANTI_ALIAS_FLAG)
+        val stops = floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f)
+        val colors = IntArray(5) { i ->
+            val t = stops[i]
+            GlassMath.withAlpha(GlassMath.blendArgb(look.top, look.bottom, t * t * (3 - 2 * t)), look.alpha)
+        }
+        base.shader = LinearGradient(x(0f), y(0f), x(0.2188f), y(1.1488f), colors, stops, Shader.TileMode.CLAMP)
+        canvas.drawRect(big, base)
+
+        // Trường sáng: quầng trắng phía nguồn sáng, sắc sáng dội lên từ đáy.
+        val k = look.alpha / 255f
+        val tl = (if (look.light) 0.75f else if (look.dark) 0.20f else 0.34f) * k
+        falloff(canvas, big, x(0.20f), y(-0.06f), w * 0.86f, Color.WHITE, tl)
+        val bounce = GlassMath.blendArgb(look.top, Color.WHITE, 0.30f)
+        falloff(canvas, big, x(0.74f), y(1.10f), w * 0.74f, bounce, (if (look.dark) 0.22f else 0.50f) * k)
+        canvas.restore()
+
+        val frost = (cfg.blurRadius.coerceIn(0, 80) / 80f)
+        if (frost > 0.02f && look.alpha < 250) {
+            canvas.drawRect(r, Paint().apply { color = Color.argb((46 * frost).toInt(), 255, 255, 255) })
+        }
+    }
+
+    private fun falloff(canvas: Canvas, area: RectF, cx: Float, cy: Float, radius: Float, color: Int, strength: Float) {
+        if (strength <= 0.01f) return
+        val a = (strength * 255)
+        val colors = intArrayOf(
+            GlassMath.withAlpha(color, a.toInt()), GlassMath.withAlpha(color, (a * 0.613f).toInt()),
+            GlassMath.withAlpha(color, (a * 0.308f).toInt()), GlassMath.withAlpha(color, (a * 0.095f).toInt()), GlassMath.withAlpha(color, 0)
+        )
+        canvas.drawRect(area, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(cx, cy, radius, colors, floatArrayOf(0f, 0.25f, 0.5f, 0.75f, 1f), Shader.TileMode.CLAMP)
+        })
+    }
+
+    private fun contourShader(f: Frame, cfg: RenderConfig, color: Int, strength: Float, hi: Float, lo: Float, end: Float): Shader {
+        fun c(a: Float) = GlassMath.withAlpha(color, (a * strength * 255).toInt().coerceIn(0, 255))
+        return LinearGradient(
+            f.rect.left, f.rect.top, f.rect.right, f.rect.bottom,
+            intArrayOf(c(hi), c(hi * 0.42f), c(lo), c(lo * 1.8f), c(end)),
+            floatArrayOf(0f, 0.30f, 0.55f, 0.78f, 1f), Shader.TileMode.CLAMP
+        ).apply { setLocalMatrix(Matrix().apply { setRotate(cfg.lightAngleDeg - 90f, f.cx, f.cy) }) }
+    }
+
+    private fun drawContour(canvas: Canvas, f: Frame, cfg: RenderConfig, look: Look) {
+        val glow = cfg.borderGlowPct.coerceIn(0, 100) / 90f
         if (glow <= 0.02f) return
-
-        val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-        }
-
-        if (isPrism) {
-            val pStrength = (config.prismaticStrengthPct.coerceIn(20, 100) / 100f) * glow
-            // Thick outer crystal wall refraction
-            rimPaint.strokeWidth = size * 0.032f
-            rimPaint.shader = SweepGradient(
-                rect.centerX(), rect.centerY(),
-                intArrayOf(
-                    GlassMath.withAlpha(Color.parseColor("#38D9D9"), (220 * pStrength).toInt()),
-                    GlassMath.withAlpha(Color.parseColor("#F5C469"), (205 * pStrength).toInt()),
-                    GlassMath.withAlpha(Color.parseColor("#FFFFFF"), (190 * pStrength).toInt()),
-                    GlassMath.withAlpha(Color.parseColor("#F26BAE"), (215 * pStrength).toInt()),
-                    GlassMath.withAlpha(Color.parseColor("#FFFFFF"), (245 * pStrength).toInt()),
-                    GlassMath.withAlpha(Color.parseColor("#38D9D9"), (220 * pStrength).toInt())
-                ),
-                floatArrayOf(0f, 0.22f, 0.42f, 0.62f, 0.80f, 1f)
-            )
-            canvas.drawPath(clipPath, rimPaint)
-
-            // Inner meniscus thickness ring
-            val inset = size * 0.028f
-            val innerRect = RectF(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset)
-            val innerPath = SquirclePathFactory.createShapePath(innerRect, config.shapeMode, config.cornerDp)
-            val innerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = size * 0.008f
-                shader = LinearGradient(
-                    innerRect.left, innerRect.top, innerRect.right, innerRect.bottom,
-                    Color.argb((175 * glow).toInt(), 255, 255, 255),
-                    Color.argb((45 * glow).toInt(), 160, 220, 255),
-                    Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawPath(innerPath, innerPaint)
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        if (look.light) {
+            stroke.strokeWidth = f.size * 0.010f
+            stroke.color = Color.argb((107 * min(glow, 1f)).toInt(), 158, 176, 204)
+            canvas.drawPath(f.path, stroke)
+            stroke.color = Color.BLACK
         } else {
-            // Proposal #2: Top-Edge Specular Rim matching ColorOS 17 Keyboard keycap highlight
-            rimPaint.strokeWidth = size * (if (config.preset.isNeonEdge) 0.022f else 0.015f)
-            val topCol = if (config.preset.isNeonEdge) {
-                GlassMath.withAlpha(brandColor, (240 * glow).toInt())
-            } else {
-                Color.argb((235 * glow).toInt(), 255, 255, 255)
+            stroke.strokeWidth = f.size * 0.080f
+            stroke.maskFilter = BlurMaskFilter(f.size * 0.026f, BlurMaskFilter.Blur.NORMAL)
+            stroke.shader = contourShader(f, cfg, Color.WHITE, 0.62f * glow, 0.62f, 0.08f, 0.46f)
+            canvas.drawPath(f.path, stroke)
+            stroke.maskFilter = null
+        }
+        val prism = cfg.prismaticStrengthPct.coerceIn(0, 100) / 100f
+        if (prism > 0.02f) {
+            val a = (230 * prism * min(glow, 1f)).toInt()
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = f.size * 0.040f
+                maskFilter = BlurMaskFilter(f.size * 0.008f, BlurMaskFilter.Blur.NORMAL)
+                shader = SweepGradient(f.cx, f.cy, intArrayOf(
+                    GlassMath.withAlpha(0xFF38D9D9.toInt(), a), GlassMath.withAlpha(0xFFF5C469.toInt(), a / 2),
+                    GlassMath.withAlpha(0xFFF26BAE.toInt(), a), GlassMath.withAlpha(0xFF8B7BFF.toInt(), a / 2),
+                    GlassMath.withAlpha(0xFF38D9D9.toInt(), a)), null)
             }
-            val midCol = Color.argb((58 * glow).toInt(), 220, 234, 255)
-            val botCol = Color.argb((22 * glow).toInt(), 200, 220, 250)
+            canvas.drawPath(f.path, p)
+        }
+        stroke.strokeWidth = f.size * 0.015f
+        stroke.shader = contourShader(f, cfg, Color.WHITE, if (look.light) 0.8f * glow else glow, 0.95f, 0.10f, 0.58f)
+        canvas.drawPath(f.path, stroke)
+    }
 
-            if (config.preset.topEdgeSpecular && config.lightAngleDeg in 60..160) {
-                rimPaint.shader = LinearGradient(
-                    rect.centerX(), rect.top,
-                    rect.centerX(), rect.bottom,
-                    intArrayOf(topCol, midCol, botCol),
-                    floatArrayOf(0f, 0.36f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-            } else {
-                val rad = config.lightAngleDeg * PI / 180.0
-                val dx = (cos(rad) * rect.width() * 0.5f).toFloat()
-                val dy = (sin(rad) * rect.height() * 0.5f).toFloat()
-                rimPaint.shader = LinearGradient(
-                    rect.centerX() - dx, rect.centerY() - dy,
-                    rect.centerX() + dx, rect.centerY() + dy,
-                    intArrayOf(topCol, midCol, botCol),
-                    floatArrayOf(0f, 0.5f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawPath(clipPath, rimPaint)
+    // ------------------------------------------------------------------ nội dung
+
+    private fun drawArtwork(canvas: Canvas, f: Frame, artwork: Bitmap, cfg: RenderConfig) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        colorFilterForArtwork(cfg)?.let { paint.colorFilter = it }
+        val bleed = f.size * 0.004f
+        canvas.drawBitmap(artwork, null, RectF(f.rect.left - bleed, f.rect.top - bleed, f.rect.right + bleed, f.rect.bottom + bleed), paint)
+        val w = f.rect.width()
+        falloff(canvas, f.rect, f.rect.left + w * 0.20f, f.rect.top - w * 0.06f, w * 0.86f, Color.WHITE, 0.16f)
+        if (cfg.preset.isDark) {
+            canvas.drawRect(f.rect, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(f.cx, f.cy, w * 0.72f, Color.TRANSPARENT, 0x66080C16, Shader.TileMode.CLAMP)
+            })
         }
     }
 
-    private fun drawCloneGlassBadge(canvas: Canvas, rect: RectF, size: Int) {
-        val r = size * 0.115f
-        val cx = rect.right - r * 0.85f
-        val cy = rect.bottom - r * 0.85f
-        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(215, 24, 34, 52)
-        }
-        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private fun drawInsetArtwork(canvas: Canvas, f: Frame, artwork: Bitmap, cfg: RenderConfig, look: Look) {
+        val half = f.rect.width() * (cfg.glyphScalePct.coerceIn(45, 96) + 4) / 200f
+        val r = RectF(f.cx - half, f.cy - half, f.cx + half, f.cy + half)
+        val path = SquirclePathFactory.createShapePath(r, cfg.shapeMode, cfg.cornerDp)
+        shadowOf(canvas, f.size, cfg, look) { c, p -> c.drawPath(path, p) }
+        val layer = canvas.saveLayer(r, null)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        colorFilterForArtwork(cfg)?.let { paint.colorFilter = it }
+        canvas.drawBitmap(artwork, null, r, paint)
+        canvas.drawPath(Path(path).apply { fillType = Path.FillType.INVERSE_WINDING },
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) })
+        canvas.restoreToCount(layer)
+        canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = size * 0.01f
-            color = Color.argb(220, 255, 255, 255)
-        }
-        canvas.drawCircle(cx, cy, r, bg)
-        canvas.drawCircle(cx, cy, r, stroke)
-
-        // Two interlocking glass mini-rings representing App Cloner
-        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = size * 0.011f
-            color = Color.parseColor("#7DD3FC")
-        }
-        canvas.drawCircle(cx - r * 0.24f, cy, r * 0.34f, ring)
-        ring.color = Color.WHITE
-        canvas.drawCircle(cx + r * 0.24f, cy, r * 0.34f, ring)
+            strokeWidth = f.size * 0.007f
+            shader = contourShader(f, cfg, Color.WHITE, 0.9f, 0.8f, 0.15f, 0.5f)
+        })
     }
 
-    private fun drawNotificationGlassDot(canvas: Canvas, rect: RectF, accent: Int, size: Int) {
-        val r = size * 0.088f
-        val cx = rect.right - r * 0.7f
-        val cy = rect.top + r * 0.7f
+    private fun colorFilterForArtwork(cfg: RenderConfig) = when (cfg.glyphStyle) {
+        GlyphStyle.MUTED_BRAND -> ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0.78f) })
+        GlyphStyle.MONO_TINT -> {
+            val gray = ColorMatrix().apply { setSaturation(0f) }
+            val t = cfg.customAccentArgb ?: if (cfg.preset.isDark) 0xFF9CC7FF.toInt() else 0xFF5C8DF0.toInt()
+            gray.postConcat(ColorMatrix().apply { setScale(0.35f + Color.red(t) / 392f, 0.35f + Color.green(t) / 392f, 0.35f + Color.blue(t) / 392f, 1f) })
+            ColorMatrixColorFilter(gray)
+        }
+        else -> null
+    }
 
-        val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = RadialGradient(
-                cx, cy, r * 1.9f,
-                Color.argb(145, 255, 76, 98),
-                Color.TRANSPARENT,
-                Shader.TileMode.CLAMP
-            )
+    private fun drawGlyph(canvas: Canvas, f: Frame, glyph: Bitmap, art: IconArt, cfg: RenderConfig, look: Look) {
+        val darkTile = look.dark || cfg.preset.style == TileStyle.CLEAR
+        val style = if (art.isDarkGlyph && darkTile && cfg.glyphStyle != GlyphStyle.MONO_TINT) GlyphStyle.WHITE_3D else cfg.glyphStyle
+        val whiteCatalogGlyph = art.framed && art.tone != IconTone.LIGHT
+        val oneColor = style == GlyphStyle.WHITE_3D || style == GlyphStyle.MONO_TINT
+        val src = if (oneColor && !whiteCatalogGlyph) art.flatGlyph ?: glyph else glyph
+        val scale = cfg.glyphScalePct.coerceIn(45, 96)
+        val dst = if (art.framed) {
+            val side = f.size * scale / FRAMED_SCALE
+            RectF(f.cx - side / 2, f.cy - side / 2, f.cx + side / 2, f.cy + side / 2)
+        } else {
+            val maxDim = f.rect.width() * scale / 100f * 0.94f
+            val k = min(maxDim / src.width.coerceAtLeast(1), maxDim / src.height.coerceAtLeast(1))
+            RectF(f.cx - src.width * k / 2, f.cy - src.height * k / 2, f.cx + src.width * k / 2, f.cy + src.height * k / 2)
         }
-        canvas.drawCircle(cx, cy, r * 1.9f, halo)
+        val w = dst.width().roundToInt().coerceAtLeast(1)
+        val h = dst.height().roundToInt().coerceAtLeast(1)
+        val scaled = if (w == src.width && h == src.height) src else Bitmap.createScaledBitmap(src, w, h, true)
+        drawBitmapShadow(canvas, scaled, dst, f.size, cfg, look)
 
-        val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                cx - r, cy - r, cx + r, cy + r,
-                Color.parseColor("#FF6B81"),
-                GlassMath.blendArgb(Color.parseColor("#FF2D55"), accent, 0.15f),
-                Shader.TileMode.CLAMP
-            )
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        paint.colorFilter = when (style) {
+            GlyphStyle.WHITE_3D -> if (whiteCatalogGlyph) null else PorterDuffColorFilter(0xFFF7FAFF.toInt(), PorterDuff.Mode.SRC_IN)
+            GlyphStyle.MONO_TINT -> PorterDuffColorFilter(
+                cfg.customAccentArgb ?: if (look.light) 0xFF2B62E8.toInt() else 0xFFA9CEFF.toInt(), PorterDuff.Mode.SRC_IN)
+            GlyphStyle.ORIGINAL_BRAND, GlyphStyle.MUTED_BRAND -> when {
+                // Nét trắng của gói trên nền kính tối: nhuộm theo màu riêng của ứng dụng.
+                whiteCatalogGlyph && cfg.preset.style == TileStyle.SLATE -> {
+                    val soft = if (style == GlyphStyle.MUTED_BRAND) 0.34f else 0.16f
+                    LightingColorFilter(GlassMath.blendArgb(brighten(art.top), Color.WHITE, soft), 0)
+                }
+                style == GlyphStyle.MUTED_BRAND -> ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0.78f) })
+                else -> null
+            }
         }
-        val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = size * 0.01f
-            color = Color.argb(235, 255, 255, 255)
+        canvas.drawBitmap(scaled, dst.left, dst.top, paint)
+        if (scaled !== src) scaled.recycle()
+    }
+
+    private fun brighten(argb: Int): Int {
+        val hsv = FloatArray(3)
+        Color.colorToHSV(argb, hsv)
+        hsv[2] = max(hsv[2], 0.92f)
+        return Color.HSVToColor(hsv)
+    }
+
+    private fun drawBitmapShadow(canvas: Canvas, bmp: Bitmap, dst: RectF, size: Int, cfg: RenderConfig, look: Look) {
+        val depth = cfg.shadowDepthPct.coerceIn(0, 100) / 50f
+        if (depth <= 0.02f) return
+        val off = IntArray(2)
+        val blur = Paint().apply { maskFilter = BlurMaskFilter(size * 0.030f, BlurMaskFilter.Blur.NORMAL) }
+        val alpha = bmp.extractAlpha(blur, off)
+        canvas.drawBitmap(alpha, dst.left + off[0], dst.top + off[1] + size * 0.017f * depth, shadowPaint(look, depth))
+        alpha.recycle()
+    }
+
+    private fun shadowPaint(look: Look, depth: Float) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        val base = GlassMath.blendArgb(Color.BLACK, look.bottom, if (look.light) 0.55f else 0.42f)
+        color = GlassMath.withAlpha(base, ((if (look.light) 70 else 104) * min(depth, 1.7f)).toInt().coerceAtMost(200))
+    }
+
+    private inline fun shadowOf(canvas: Canvas, size: Int, cfg: RenderConfig, look: Look, shape: (Canvas, Paint) -> Unit) {
+        val depth = cfg.shadowDepthPct.coerceIn(0, 100) / 50f
+        if (depth <= 0.02f) return
+        val p = shadowPaint(look, depth).apply { maskFilter = BlurMaskFilter(size * 0.030f, BlurMaskFilter.Blur.NORMAL) }
+        canvas.save()
+        canvas.translate(0f, size * 0.017f * depth)
+        shape(canvas, p)
+        canvas.restore()
+    }
+
+    private fun drawText(canvas: Canvas, f: Frame, text: String, cfg: RenderConfig, look: Look) {
+        val shown = text.take(8)
+        val factor = when {
+            shown.codePointCount(0, shown.length) <= 1 -> 0.56f
+            shown.length <= 2 -> 0.46f
+            shown.length <= 4 -> 0.31f
+            else -> 0.21f
         }
-        canvas.drawCircle(cx, cy, r, dot)
-        canvas.drawCircle(cx, cy, r, rim)
+        val color = when {
+            cfg.glyphStyle == GlyphStyle.MONO_TINT -> cfg.customAccentArgb ?: 0xFFA9CEFF.toInt()
+            look.light -> 0xFF1B2940.toInt()
+            else -> Color.WHITE
+        }
+        val p = textPaint(f.rect.width() * factor * cfg.glyphScalePct / 66f, color)
+        p.setShadowLayer(f.size * 0.03f, 0f, f.size * 0.015f, 0x50000000)
+        drawCentered(canvas, shown, f.cx, f.cy, p, f.rect.width() * 0.86f)
+    }
+
+    private fun textPaint(size: Float, argb: Int) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+        color = argb
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        textSize = size
+    }
+
+    private fun drawCentered(canvas: Canvas, text: String, cx: Float, cy: Float, p: Paint, maxWidth: Float) {
+        val w = p.measureText(text)
+        if (w > maxWidth) p.textSize *= maxWidth / w
+        val b = android.graphics.Rect()
+        p.getTextBounds(text, 0, text.length, b)
+        canvas.drawText(text, cx, cy - b.exactCenterY(), p)
+    }
+
+    private fun hand(canvas: Canvas, f: Frame, deg: Double, length: Float, width: Float, argb: Int) {
+        val a = (deg - 90) * PI / 180
+        canvas.drawLine(f.cx, f.cy, f.cx + (cos(a) * length).toFloat(), f.cy + (sin(a) * length).toFloat(),
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = argb; strokeWidth = width; strokeCap = Paint.Cap.ROUND })
+    }
+
+    fun vietnameseWeekday(date: Calendar): String = when (date.get(Calendar.DAY_OF_WEEK)) {
+        Calendar.MONDAY -> "THỨ 2"
+        Calendar.TUESDAY -> "THỨ 3"
+        Calendar.WEDNESDAY -> "THỨ 4"
+        Calendar.THURSDAY -> "THỨ 5"
+        Calendar.FRIDAY -> "THỨ 6"
+        Calendar.SATURDAY -> "THỨ 7"
+        else -> "CN"
+    }
+
+    // ------------------------------------------------------------------ huy hiệu
+
+    private fun drawCloneBadge(canvas: Canvas, f: Frame) {
+        val r = f.size * 0.115f
+        val cx = f.rect.right - r * 0.92f
+        val cy = f.rect.bottom - r * 0.92f
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(cx, cy - r, cx, cy + r, 0xFFFFC25A.toInt(), 0xFFFF8A1F.toInt(), Shader.TileMode.CLAMP)
+        }
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = f.size * 0.016f; color = Color.WHITE }
+        canvas.drawCircle(cx, cy, r, fill)
+        canvas.drawCircle(cx, cy, r, line)
+        line.strokeWidth = f.size * 0.014f
+        canvas.drawCircle(cx - r * 0.24f, cy, r * 0.34f, line)
+        canvas.drawCircle(cx + r * 0.24f, cy, r * 0.34f, line)
+    }
+
+    private fun drawDot(canvas: Canvas, f: Frame) {
+        val r = f.size * 0.078f
+        val cx = f.rect.right - r * 0.95f
+        val cy = f.rect.top + r * 0.95f
+        canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(cx, cy - r, cx, cy + r, 0xFFFF7A86.toInt(), 0xFFF0263F.toInt(), Shader.TileMode.CLAMP)
+        })
+        canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = f.size * 0.014f; color = Color.WHITE
+        })
     }
 }

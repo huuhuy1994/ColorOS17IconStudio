@@ -1,16 +1,10 @@
--keep public class com.example.coloros17icon.ui.MainActivity
--keep public class com.example.coloros17icon.ui.GlassWidgetConfigActivity
--keep public class com.example.coloros17icon.core.apply.LaunchTrampolineActivity
--keep public class com.example.coloros17icon.core.apply.GlassIconWidgetProvider
--keep public class com.example.coloros17icon.core.apply.GlassFolderWidgetProvider
--keep public class com.example.coloros17icon.core.apply.GlassSlateWidgetProvider
--keep public class com.example.coloros17icon.core.apply.GlassNotificationListener
--keep public class com.example.coloros17icon.core.apps.NewAppInstallReceiver
--keep public class com.example.coloros17icon.ui.preview.IconPreviewCanvasView {
-    public <init>(android.content.Context);
-    public <init>(android.content.Context, android.util.AttributeSet);
-    public <init>(android.content.Context, android.util.AttributeSet, int);
-}
--keepclasseswithmembers class * extends android.view.View {
-    public <init>(android.content.Context, android.util.AttributeSet);
-}
+# Thành phần khai báo trong manifest được AGP tự giữ. apksig đọc chú thích ASN.1 bằng phản chiếu nên phải giữ nguyên.
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep class com.android.apksig.internal.asn1.** { *; }
+-keep class com.android.apksig.internal.pkcs7.** { *; }
+-keep class com.android.apksig.internal.x509.** { *; }
+-keepclassmembers class * { @com.android.apksig.internal.asn1.Asn1Field *; }
+-dontwarn com.android.apksig.**
+-keepclassmembers enum * { public static **[] values(); public static ** valueOf(java.lang.String); }
+# LiquidShape được gọi theo tên từ XML trong res/drawable nên R8 không tự thấy.
+-keep class com.example.coloros17icon.ui.widget.LiquidShape { <init>(); }
