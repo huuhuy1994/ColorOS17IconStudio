@@ -1,5 +1,8 @@
 package com.example.coloros17icon.ui
 
+import com.example.coloros17icon.ui.widget.AuroraDrawable
+import com.example.coloros17icon.ui.widget.GridGlass
+import com.example.coloros17icon.ui.widget.LiquidScene
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
@@ -27,6 +30,7 @@ class IconPickerActivity : AppCompatActivity() {
         setResult(RESULT_CANCELED)
         val b = ActivityWidgetConfigBinding.inflate(layoutInflater)
         setContentView(b.root)
+        LiquidScene.attach(b.root, AuroraDrawable.scene(this))
         padForBars(b.root)
         b.title.text = "Chọn một icon"
         b.showLabel.visibility = View.GONE
@@ -34,6 +38,7 @@ class IconPickerActivity : AppCompatActivity() {
         adapter = AppGridAdapter(null, onClick = { item -> catalog.byKey[item.key]?.let(::deliver) })
         b.list.layoutManager = GridLayoutManager(this, 4)
         b.list.adapter = adapter
+        b.list.addItemDecoration(GridGlass(4, 0))
         fun filter(q: String) {
             val f = InstalledAppsRepository.fold(q.trim())
             adapter.submit(catalog.entries.filter { f.isEmpty() || f in InstalledAppsRepository.fold(it.label) || f in it.key }

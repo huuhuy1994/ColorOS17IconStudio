@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<drawable xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    class="com.example.coloros17icon.ui.widget.LiquidShape"
+    app:liquidBottom="@color/chip_low"
+    app:liquidRadius="32dp"
+    app:liquidRimBright="@color/card_rim"
+    app:liquidRimDim="@color/card_rim_low"
+    app:liquidTop="@color/chip" />

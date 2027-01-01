@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import androidx.core.widget.addTextChangedListener
 import androidx.recyclerview.widget.GridLayoutManager
 import com.example.coloros17icon.R
+import com.example.coloros17icon.ui.widget.GridGlass
 import com.example.coloros17icon.core.apply.IconExportManager
 import com.example.coloros17icon.core.apps.InstalledAppsRepository
 import com.example.coloros17icon.core.pack.IconCatalog
@@ -41,6 +42,7 @@ class PackPage(private val host: MainActivity, parent: ViewGroup) : Page {
             }
         }
         list.adapter = adapter
+        list.addItemDecoration(GridGlass(4, 1))
         head.hero.mode = IconPreviewCanvasView.Mode.HOME
         head.search.addTextChangedListener { filter() }
         head.search.setOnFocusChangeListener { _, focused -> if (focused) showOverview(false) else if (head.search.text.isEmpty()) showOverview(true) }

@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_base">#090E16</color>
-    <color name="aurora_a">#3D1F6FA8</color>
-    <color name="aurora_b">#331FA583</color>
-    <color name="aurora_c">#2E6A4BD8</color>
-    <color name="card">#992B3543</color>
-    <color name="card_low">#8C1E2631</color>
+    <color name="bg_base">#0A0F18</color>
+    <color name="aurora_a">#4D15735F</color>
+    <color name="aurora_b">#33284FA0</color>
+    <color name="aurora_c">#4D5A3BB0</color>
+    <color name="card">#4D2F3A54</color>
+    <color name="card_low">#661A2236</color>
     <color name="card_rim">#6BFFFFFF</color>
     <color name="card_rim_low">#12FFFFFF</color>
     <color name="glass_bar">#75454E5B</color>
     <color name="glass_bar_solid">#F0182231</color>
     <color name="glass_rim">#66FFFFFF</color>
     <color name="glass_rim_low">#14FFFFFF</color>
-    <color name="chip">#99374355</color>
-    <color name="chip_low">#8C29333F</color>
+    <color name="chip">#4D37435C</color>
+    <color name="chip_low">#59283348</color>
     <color name="switch_off">#806B7A8F</color>
-    <color name="field">#99202C3E</color>
+    <color name="field">#4D27334B</color>
     <color name="text_primary">#F1F5FC</color>
     <color name="text_secondary">#98A9C1</color>
     <color name="accent">#46DDB8</color>
@@ -31,4 +31,11 @@
     <color name="tile_blue">#6FAEFF</color>
     <color name="tile_gold">#F0BE5A</color>
     <color name="tile_violet">#B79BFF</color>
+    <color name="lens">#42FFFFFF</color>
+    <color name="lens_low">#1AFFFFFF</color>
+    <color name="sheet_top">#73212B40</color>
+    <color name="sheet_low">#8C151C2C</color>
+    <color name="danger_top">#F0626C</color>
+    <color name="danger_low">#B32D38</color>
+    <color name="thumb_edge">#00000000</color>
 </resources>

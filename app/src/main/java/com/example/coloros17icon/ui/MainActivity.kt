@@ -47,7 +47,6 @@ import com.example.coloros17icon.ui.widget.LiquidDockView
 import com.example.coloros17icon.core.update.AutoUpdate
 import com.example.coloros17icon.ui.widget.LiquidStyle
 import com.example.coloros17icon.ui.widget.Squish
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -192,9 +191,8 @@ class MainActivity : AppCompatActivity() {
     private fun askAutoUpdate() {
         if (isFinishing || isDestroyed || !AutoUpdate.shouldAsk(this)) return
         AutoUpdate.markAsked(this)
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Để Icon Studio tự lên bản mới")
-            .setMessage("Bật “Cho phép cài ứng dụng từ nguồn này” một lần. Từ đó ứng dụng tự tải và tự cài khi bạn không dùng, gói icon và cấu hình giữ nguyên.")
-            .setPositiveButton("Mở cài đặt") { _, _ -> AutoUpdate.openPermission(this) }.setNegativeButton("Để sau", null).show()
+        Sheets.ask(this, "Để Icon Studio tự lên bản mới", "Chỉ cần làm một lần. Gói icon và cấu hình giữ nguyên.", "Mở cài đặt",
+            steps = listOf("Chạm Mở cài đặt", "Bật “Cho phép từ nguồn này”")) { AutoUpdate.openPermission(this) }
     }
 
     override fun onResume() {
@@ -274,6 +272,7 @@ class MainActivity : AppCompatActivity() {
         prefs.appUiThemeMode = (prefs.appUiThemeMode + 1) % 3
         toast(when (prefs.appUiThemeMode) { 1 -> "Giao diện sáng"; 2 -> "Giao diện tối"; else -> "Theo hệ thống" })
         pack.showThemeIcon()
+        more.refresh()
         IconStudioApp.applyNightMode(prefs.appUiThemeMode)
     }
 
@@ -390,10 +389,8 @@ class MainActivity : AppCompatActivity() {
         val apps = AppsStore.apps
         if (apps.isEmpty()) { toast("Đang đọc danh sách ứng dụng, thử lại sau giây lát"); return }
         if (!InAppUpdateManager.canRequestPackageInstalls(this)) {
-            MaterialAlertDialogBuilder(this).setTitle("Cho phép cài gói icon")
-                .setMessage("Gói icon là một APK nhỏ tạo ngay trên máy. Bật quyền cài ứng dụng cho Icon Studio rồi quay lại bấm nút này lần nữa.")
-                .setPositiveButton("Mở cài đặt") { _, _ -> InAppUpdateManager.openInstallPermissionSettings(this) }
-                .setNegativeButton("Để sau", null).show()
+            Sheets.ask(this, "Cho phép cài gói icon", "Gói icon là một APK nhỏ tạo ngay trên máy.", "Mở cài đặt",
+                steps = listOf("Bật quyền cài ứng dụng cho Icon Studio", "Quay lại, chạm nút này lần nữa")) { InAppUpdateManager.openInstallPermissionSettings(this) }
             return
         }
         pack.showProgress(0, apps.size, "Đang dựng icon…")
@@ -419,11 +416,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun askRemoveOldPack() {
         pack.showProgress(0, 0, null)
-        MaterialAlertDialogBuilder(this).setTitle("Gỡ gói icon cũ")
-            .setMessage("Gói đang cài được tạo từ lần cài Icon Studio trước nên không cập nhật đè được. Gỡ gói cũ rồi tạo lại.")
-            .setPositiveButton("Gỡ gói cũ") { _, _ ->
-                startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:${PersonalPackBuilder.PACKAGE}")))
-            }.setNegativeButton("Hủy", null).show()
+        Sheets.ask(this, "Gỡ gói icon cũ", "Gói đang cài được tạo từ lần cài Icon Studio trước nên không cập nhật đè được. Gỡ gói cũ rồi tạo lại.", "Gỡ gói cũ", R.drawable.ic_trash, danger = true) {
+            startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:${PersonalPackBuilder.PACKAGE}")))
+        }
     }
 
     private fun onPackInstalled(status: Int, message: String) {
@@ -432,9 +427,7 @@ class MainActivity : AppCompatActivity() {
         when (status) {
             PackageInstaller.STATUS_SUCCESS -> Sheets.apply(this)
             PackageInstaller.STATUS_FAILURE_ABORTED -> toast("Chưa cài gói icon")
-            else -> MaterialAlertDialogBuilder(this).setTitle("Không cài được gói icon")
-                .setMessage(message.ifBlank { "Máy từ chối cài đặt. Thử lại hoặc gỡ gói cũ trước." })
-                .setPositiveButton("Đóng", null).show()
+            else -> Sheets.ask(this, "Không cài được gói icon", message.ifBlank { "Máy từ chối cài đặt. Thử lại hoặc gỡ gói cũ trước." }, "Đã hiểu") { }
         }
     }
 

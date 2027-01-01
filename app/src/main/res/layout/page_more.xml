@@ -17,10 +17,22 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
+        android:layout_marginStart="2dp"
         android:text="Tiện ích" />
 
     <com.example.coloros17icon.ui.widget.BentoLayout android:id="@+id/bento" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:clipChildren="false">
-        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_widget" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Widget kính" android:summary="Thư mục, icon, thanh nhanh" android:icon="@drawable/ic_t_widget" android:color="@color/tile_blue" android:checked="true">
+        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_update" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Tự cập nhật" android:checkable="true" android:summary="" android:icon="@drawable/ic_t_update">
+            <com.example.coloros17icon.ui.widget.LiquidSwitch android:id="@+id/sw_auto_update" style="@style/SwitchRow" android:text="Tự cập nhật trong nền" />
+            <TextView style="@style/Text.Note" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tự tải và tự cài khi bạn không dùng. Gói icon, widget và cấu hình giữ nguyên." />
+            <TextView android:id="@+id/version" style="@style/Text.Note" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
+                <TextView android:id="@+id/btn_update" style="@style/Btn.Accent" android:layout_width="0dp" android:layout_weight="1" android:text="Cập nhật ngay" />
+                <TextView android:id="@+id/btn_local_apk" style="@style/Btn" android:layout_width="0dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="Cài từ file" />
+            </LinearLayout>
+            <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/update_progress" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone" />
+            <TextView android:id="@+id/update_status" style="@style/Text.Note" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:visibility="gone" />
+        </com.example.coloros17icon.ui.widget.BentoTile>
+<com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_widget" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Tiện ích màn hình chính" android:summary="Thư mục, icon, thanh nhanh" android:icon="@drawable/ic_t_widget">
             
         <TextView
             style="@style/Text.Note"
@@ -114,16 +126,17 @@
             android:layout_height="46dp"
             android:text="Cấp quyền đọc thông báo" />
         </com.example.coloros17icon.ui.widget.BentoTile>
-        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_build" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Cách dựng icon" android:summary="Logo thật, màu hình nền, tiết kiệm pin" android:icon="@drawable/ic_t_build">
+<com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_wall" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Tô màu theo hình nền" android:icon="@drawable/ic_g_palette" android:summary="Kính trong đổi màu khi thay hình nền"><com.example.coloros17icon.ui.widget.LiquidSwitch
+            android:id="@+id/sw_wallpaper"
+            style="@style/SwitchRow"
+            android:text="Kính trong nhuộm màu hình nền" /></com.example.coloros17icon.ui.widget.BentoTile>
+<com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_build" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Cách dựng icon" android:summary="Logo thật, tiết kiệm pin, ứng dụng mới" android:icon="@drawable/ic_t_build">
             
         <com.example.coloros17icon.ui.widget.LiquidSwitch
             android:id="@+id/sw_real_logos"
             style="@style/SwitchRow"
             android:text="Dùng logo thật cho ứng dụng tải về" />
-        <com.example.coloros17icon.ui.widget.LiquidSwitch
-            android:id="@+id/sw_wallpaper"
-            style="@style/SwitchRow"
-            android:text="Kính trong nhuộm màu hình nền" />
+        
         <com.example.coloros17icon.ui.widget.LiquidSwitch
             android:id="@+id/sw_power"
             style="@style/SwitchRow"
@@ -133,7 +146,7 @@
             style="@style/SwitchRow"
             android:text="Báo khi có ứng dụng mới cài" />
         </com.example.coloros17icon.ui.widget.BentoTile>
-        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_profile" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Hồ sơ đã lưu" android:summary="" android:icon="@drawable/ic_t_profile" android:color="@color/tile_gold">
+<com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_profile" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Hồ sơ đã lưu" android:summary="" android:icon="@drawable/ic_t_profile">
             <TextView android:id="@+id/btn_save_profile" style="@style/Btn.Accent" android:layout_marginBottom="6dp" android:text="Lưu kiểu hiện tại" />
         <LinearLayout
             android:id="@+id/profiles"
@@ -148,7 +161,7 @@
             android:layout_marginTop="4dp"
             android:text="Chỉnh một kiểu ưng ý trong Studio rồi lưu lại để dùng về sau." />
         </com.example.coloros17icon.ui.widget.BentoTile>
-        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_export" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Xuất ảnh" android:summary="PNG hoặc ZIP kèm appfilter" android:icon="@drawable/ic_t_export" android:color="@color/tile_violet">
+<com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_export" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Xuất ảnh" android:summary="PNG hoặc ZIP kèm appfilter" android:icon="@drawable/ic_t_export">
             
         <TextView
             style="@style/Text.Note"
@@ -189,7 +202,7 @@
         </LinearLayout>
         
         </com.example.coloros17icon.ui.widget.BentoTile>
-        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_backup" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Sao lưu" android:summary="Lưu và khôi phục cấu hình" android:icon="@drawable/ic_t_backup" android:color="@color/tile_blue">
+<com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_backup" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Sao lưu" android:summary="Lưu và khôi phục cấu hình" android:icon="@drawable/ic_t_backup">
             <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -215,17 +228,8 @@
             android:layout_marginTop="10dp"
             android:text="Khôi phục đọc được cả file sao lưu của ColorOS17 Keyboard để lấy tông kính và màu nhấn." />
         </com.example.coloros17icon.ui.widget.BentoTile>
-        <com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_update" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Tự cập nhật" android:summary="" android:icon="@drawable/ic_t_update">
-            <com.example.coloros17icon.ui.widget.LiquidSwitch android:id="@+id/sw_auto_update" style="@style/SwitchRow" android:text="Tự cập nhật trong nền" />
-            <TextView style="@style/Text.Note" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tự tải và tự cài khi bạn không dùng. Gói icon, widget và cấu hình giữ nguyên." />
-            <TextView android:id="@+id/version" style="@style/Text.Note" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
-                <TextView android:id="@+id/btn_update" style="@style/Btn.Accent" android:layout_width="0dp" android:layout_weight="1" android:text="Cập nhật ngay" />
-                <TextView android:id="@+id/btn_local_apk" style="@style/Btn" android:layout_width="0dp" android:layout_marginStart="8dp" android:layout_weight="1" android:text="Cài từ file" />
-            </LinearLayout>
-            <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/update_progress" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone" />
-            <TextView android:id="@+id/update_status" style="@style/Text.Note" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:visibility="gone" />
-        </com.example.coloros17icon.ui.widget.BentoTile>
+<com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_guide" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Hướng dẫn áp dụng" android:icon="@drawable/ic_g_help" android:summary="Theo launcher đang dùng"></com.example.coloros17icon.ui.widget.BentoTile>
+<com.example.coloros17icon.ui.widget.BentoTile android:id="@+id/tile_theme" android:layout_width="match_parent" android:layout_height="wrap_content" android:title="Nền sáng hoặc tối" android:icon="@drawable/ic_g_sun"></com.example.coloros17icon.ui.widget.BentoTile>
     </com.example.coloros17icon.ui.widget.BentoLayout>
 </LinearLayout>
 </androidx.core.widget.NestedScrollView>

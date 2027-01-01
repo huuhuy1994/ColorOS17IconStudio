@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:color="#33FFFFFF">
+    <item>
+        <drawable class="com.example.coloros17icon.ui.widget.LiquidShape" app:liquidTop="@color/danger_top" app:liquidBottom="@color/danger_low" app:liquidRimBright="#A6FFFFFF" app:liquidRimDim="#1FFFFFFF" app:liquidRadius="25dp" />
+    </item>
+</ripple>

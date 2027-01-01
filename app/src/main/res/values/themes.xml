@@ -35,7 +35,7 @@
     </style>
     <style name="Widget.Sheet" parent="Widget.Material3.BottomSheet.Modal">
         <item name="shapeAppearance">@style/Shape.Sheet</item>
-        <item name="backgroundTint">@color/sheet</item>
+        <item name="backgroundTint">@android:color/transparent</item>
         <item name="android:elevation">0dp</item>
     </style>
     <style name="Shape.Sheet" parent="">
@@ -62,7 +62,9 @@
         <item name="thumbWidth">32dp</item>
         <item name="thumbHeight">22dp</item>
         <item name="thumbColor">#FFFFFF</item>
-        <item name="thumbElevation">4dp</item>
+        <item name="thumbElevation">0dp</item>
+        <item name="thumbStrokeWidth">0.8dp</item>
+        <item name="thumbStrokeColor">@color/thumb_edge</item>
         <item name="thumbTrackGapSize">0dp</item>
         <item name="trackStopIndicatorSize">0dp</item>
         <item name="trackColorActive">@color/accent</item>
@@ -74,9 +76,10 @@
     <!-- Chữ -->
     <style name="Text.Large" parent="">
         <item name="android:textColor">@color/text_primary</item>
-        <item name="android:textSize">30sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:letterSpacing">-0.01</item>
+        <item name="android:textSize">33sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.025</item>
     </style>
     <style name="Text.Title" parent="">
         <item name="android:textColor">@color/text_primary</item>

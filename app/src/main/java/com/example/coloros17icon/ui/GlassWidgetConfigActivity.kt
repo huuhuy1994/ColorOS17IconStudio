@@ -1,5 +1,8 @@
 package com.example.coloros17icon.ui
 
+import com.example.coloros17icon.ui.widget.AuroraDrawable
+import com.example.coloros17icon.ui.widget.GridGlass
+import com.example.coloros17icon.ui.widget.LiquidScene
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
@@ -33,6 +36,7 @@ class GlassWidgetConfigActivity : AppCompatActivity() {
         prefs = IconStudioPrefs(this)
         b = ActivityWidgetConfigBinding.inflate(layoutInflater)
         setContentView(b.root)
+        LiquidScene.attach(b.root, AuroraDrawable.scene(this))
         padForBars(b.root)
         val id = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID) ?: AppWidgetManager.INVALID_APPWIDGET_ID
         adapter = AppGridAdapter(null, onClick = { item -> apps.firstOrNull { it.key == item.key }?.let { choose(id, it) } })
@@ -42,6 +46,7 @@ class GlassWidgetConfigActivity : AppCompatActivity() {
         b.showLabel.isChecked = prefs.getWidgetLabel(id).isNotBlank()
         b.list.layoutManager = GridLayoutManager(this, 4)
         b.list.adapter = adapter
+        b.list.addItemDecoration(GridGlass(4, 0))
         b.search.addTextChangedListener { filter() }
         AppsStore.observe(onApps)
         AppsStore.refresh(this)

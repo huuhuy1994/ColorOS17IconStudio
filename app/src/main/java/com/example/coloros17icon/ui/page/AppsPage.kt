@@ -1,5 +1,6 @@
 package com.example.coloros17icon.ui.page
 
+import com.example.coloros17icon.ui.widget.GridGlass
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -38,6 +39,7 @@ class AppsPage(private val host: MainActivity, parent: ViewGroup) : Page {
             }
         }
         list.adapter = adapter
+        list.addItemDecoration(GridGlass(4, 1))
         head.subtitle.text = "Đang đọc danh sách ứng dụng…"
         head.search.addTextChangedListener { filter() }
         Chips<AppFilterGroup>(head.chips) { group = it; filter() }.setup(AppFilterGroup.entries, AppFilterGroup.ALL) { it.label }

@@ -2,13 +2,7 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item android:state_selected="true">
-        <shape android:shape="rectangle">
-            <solid android:color="@color/accent_soft" />
-            <corners android:radius="22dp" />
-            <stroke android:width="2dp" android:color="@color/accent" />
-        </shape>
+        <drawable class="com.example.coloros17icon.ui.widget.LiquidShape" app:liquidTop="@color/lens" app:liquidBottom="@color/lens_low" app:liquidRimBright="@color/card_rim" app:liquidRimDim="@color/card_rim_low" app:liquidRadius="24dp" />
     </item>
-    <item>
-        <drawable class="com.example.coloros17icon.ui.widget.LiquidShape" app:liquidTop="@color/chip" app:liquidBottom="@color/chip_low" app:liquidRimBright="@color/card_rim" app:liquidRimDim="@color/card_rim_low" app:liquidRadius="22dp" />
-    </item>
+    <item android:drawable="@android:color/transparent" />
 </selector>
