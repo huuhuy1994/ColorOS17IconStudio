@@ -17,7 +17,7 @@ import android.widget.TextView
 import com.example.coloros17icon.R
 
 /** Màu của ô kính, mỗi ứng dụng khai báo một lần trong [BentoTile.skin]. */
-class TileSkin(val card: (Float) -> Drawable, val text: Int, val sub: Int, val accent: Int, val dark: Boolean)
+class TileSkin(val card: (Float) -> Drawable, val text: Int, val sub: Int, val accent: Int, val dark: Boolean, val font: Typeface? = null)
 
 /**
  * Ô kính giãn được dùng trong XML: android:title, android:summary, android:icon, android:color, android:checked (mở sẵn).
@@ -26,8 +26,9 @@ class TileSkin(val card: (Float) -> Drawable, val text: Int, val sub: Int, val a
 class BentoTile @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
     private val d = resources.displayMetrics.density
     private fun dp(v: Float) = (v * d).toInt()
-    private val skin = BentoTile.skin(context)
-    private val tint: Int
+    private var skin = BentoTile.skin(context)
+    private var ownTint: Int?
+    private val iconIv = ImageView(context)
     private val head = LinearLayout(context)
     private val orb = FrameLayout(context)
     private val titles = LinearLayout(context).apply { orientation = VERTICAL }
@@ -45,26 +46,17 @@ class BentoTile @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     init {
         orientation = VERTICAL
         fun str(n: String): String = attrs?.getAttributeResourceValue(NS, n, 0)?.takeIf { it != 0 }?.let { context.getString(it) } ?: attrs?.getAttributeValue(NS, n).orEmpty()
-        tint = attrs?.getAttributeResourceValue(NS, "color", 0)?.takeIf { it != 0 }?.let { context.getColor(it) } ?: skin.accent
+        ownTint = attrs?.getAttributeResourceValue(NS, "color", 0)?.takeIf { it != 0 }?.let { context.getColor(it) }
         titleTv.text = str("title")
-        titleTv.setTextColor(skin.text)
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         titleTv.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        badgeTv.setTextColor(skin.sub)
         badgeTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         badgeTv.maxLines = 3
         badgeTv.ellipsize = android.text.TextUtils.TruncateAt.END
         summary = str("summary")
-        orb.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(LiquidStyle.alpha(tint, if (skin.dark) 0.24f else 0.15f))
-            setStroke((0.9f * d).toInt().coerceAtLeast(1), LiquidStyle.alpha(if (skin.dark) 0xFFFFFFFF.toInt() else tint, if (skin.dark) 0.26f else 0.22f))
-        }
-        attrs?.getAttributeResourceValue(NS, "icon", 0)?.takeIf { it != 0 }?.let { ic ->
-            orb.addView(ImageView(context).apply { setImageResource(ic); setColorFilter(if (skin.dark) LiquidStyle.mix(tint, 0xFFFFFFFF.toInt(), 0.45f) else tint) }, FrameLayout.LayoutParams(dp(22f), dp(22f), Gravity.CENTER))
-        }
+        attrs?.getAttributeResourceValue(NS, "icon", 0)?.takeIf { it != 0 }?.let { iconIv.setImageResource(it) }
+        orb.addView(iconIv, FrameLayout.LayoutParams(dp(22f), dp(22f), Gravity.CENTER))
         chevron.setImageResource(R.drawable.ic_tile_chevron)
-        chevron.setColorFilter(skin.sub)
         titles.addView(titleTv)
         titles.addView(badgeTv, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2f) })
         head.addView(orb); head.addView(titles); head.addView(chevron, LayoutParams(dp(20f), dp(20f)))
@@ -74,14 +66,44 @@ class BentoTile @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         body.setPadding(dp(17f), 0, dp(17f), dp(17f))
         super.addView(head, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         super.addView(body, -1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        background = skin.card(26f * d)
+        paint()
         isOpen = attrs?.getAttributeBooleanValue(NS, "checked", false) == true || (id != View.NO_ID && id in opened)
         arrange()
+    }
+
+    /** Dựng ô từ mã thay vì XML. */
+    fun setup(id: Int, title: CharSequence, icon: Int, tint: Int, summary: CharSequence): BentoTile {
+        this.id = id
+        titleTv.text = title; head.contentDescription = title
+        iconIv.setImageResource(icon)
+        ownTint = tint
+        this.summary = summary
+        isOpen = id in opened
+        paint(); arrange()
+        return this
     }
 
     /** View con khai báo trong XML nằm trong phần thân. */
     override fun addView(child: View, index: Int, params: ViewGroup.LayoutParams?) {
         body.addView(child, index, params)
+    }
+
+    /** Đọc lại màu khi ứng dụng đổi nền sáng, tối hoặc màu nhấn. */
+    fun restyle() { skin = BentoTile.skin(context); paint() }
+
+    private fun paint() {
+        val tint = ownTint ?: skin.accent
+        skin.font?.let { titleTv.typeface = it }
+        titleTv.setTextColor(skin.text)
+        badgeTv.setTextColor(skin.sub)
+        chevron.setColorFilter(skin.sub)
+        iconIv.setColorFilter(if (skin.dark) LiquidStyle.mix(tint, 0xFFFFFFFF.toInt(), 0.45f) else tint)
+        orb.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(LiquidStyle.alpha(tint, if (skin.dark) 0.24f else 0.15f))
+            setStroke((0.9f * d).toInt().coerceAtLeast(1), LiquidStyle.alpha(if (skin.dark) 0xFFFFFFFF.toInt() else tint, if (skin.dark) 0.26f else 0.22f))
+        }
+        background = skin.card(26f * d)
     }
 
     fun toggle(open: Boolean) {
