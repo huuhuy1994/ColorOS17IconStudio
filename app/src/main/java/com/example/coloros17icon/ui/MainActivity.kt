@@ -22,6 +22,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.example.coloros17icon.IconStudioApp
+import com.example.coloros17icon.R
 import com.example.coloros17icon.core.apply.GlassIconWidgetProvider
 import com.example.coloros17icon.core.apply.IconExportManager
 import com.example.coloros17icon.core.apply.WidgetUpdates
@@ -42,6 +43,8 @@ import com.example.coloros17icon.ui.page.PackPage
 import com.example.coloros17icon.ui.page.Page
 import com.example.coloros17icon.ui.page.StudioPage
 import com.example.coloros17icon.ui.preview.IconPreviewCanvasView
+import com.example.coloros17icon.ui.widget.LiquidDockView
+import com.example.coloros17icon.ui.widget.LiquidStyle
 import com.example.coloros17icon.ui.widget.Squish
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.concurrent.ExecutorService
@@ -57,7 +60,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var studio: StudioPage
     private lateinit var more: MorePage
     private val pages: List<Page> by lazy { listOf(pack, appsPage, studio, more) }
-    private val tabs: List<View> by lazy { listOf(b.tabPack, b.tabApps, b.tabStudio, b.tabMore) }
     private var tab = 0
     private var keyboard = false
     private var pendingOpen: String? = null
@@ -143,10 +145,7 @@ class MainActivity : AppCompatActivity() {
         more = MorePage(this, b.content)
         pages.forEach { b.content.addView(it.root) }
 
-        tabs.forEachIndexed { i, v ->
-            Squish.attach(v, 0.9f)
-            v.setOnClickListener { if (tab == i) pages[i].scrollToTop() else openTab(i) }
-        }
+        setupDock()
         Squish.attach(b.dockApply, 0.9f)
         b.dockApply.setOnClickListener { Sheets.apply(this) }
         setupBatchBar()
@@ -208,7 +207,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupInsets() {
         val d = resources.displayMetrics.density
-        val clearance = resources.getDimensionPixelSize(com.example.coloros17icon.R.dimen.dock_clearance)
+        val clearance = resources.getDimensionPixelSize(R.dimen.dock_clearance)
         ViewCompat.setOnApplyWindowInsetsListener(b.root) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val ime = insets.isVisible(WindowInsetsCompat.Type.ime())
@@ -222,6 +221,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupDock() {
+        fun color(id: Int) = ContextCompat.getColor(this, id)
+        val dark = resources.getBoolean(R.bool.dark)
+        b.dock.setStyle(LiquidStyle.of(dark, color(R.color.accent), color(R.color.text_primary), color(R.color.accent_top)))
+        b.dock.source = b.scaffold
+        b.dock.setTabs(listOf(
+            R.drawable.ic_nav_pack to "Bộ icon", R.drawable.ic_nav_apps to "Ứng dụng",
+            R.drawable.ic_nav_studio to "Studio", R.drawable.ic_nav_more to "Tiện ích"
+        ).map { (icon, label) -> LiquidDockView.Tab(label, ContextCompat.getDrawable(this, icon)) }, tab)
+        b.dock.onSelect = ::openTab
+        b.dock.onReselect = { pages[it].scrollToTop() }
+    }
+
     private fun openTab(index: Int) {
         val target = index.coerceIn(0, 3)
         if (tab == 1 && target != 1) appsPage.clearSelection()
@@ -232,7 +244,7 @@ class MainActivity : AppCompatActivity() {
         }
         tab = target
         pages.forEachIndexed { i, p -> p.root.visibility = if (i == target) View.VISIBLE else View.GONE }
-        tabs.forEachIndexed { i, v -> v.isSelected = i == target }
+        b.dock.select(target)
         pages[target].refresh()
         b.scaffold.invalidate()
     }

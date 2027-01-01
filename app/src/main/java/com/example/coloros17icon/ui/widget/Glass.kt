@@ -58,7 +58,7 @@ class AuroraFrame @JvmOverloads constructor(context: Context, attrs: AttributeSe
  * Khung có lớp kính mờ thật (Android 12+): con đầu tiên là nội dung, mọi [GlassPane] nằm trên sẽ thấy nội dung
  * bên dưới được làm mờ trực tiếp bằng GPU. Máy cũ hơn dùng nền gần đặc để vẫn dễ đọc.
  */
-class GlassScaffold @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
+class GlassScaffold @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs), LiquidSource {
 
     internal val panes = ArrayList<GlassPane>()
 
@@ -67,6 +67,9 @@ class GlassScaffold @JvmOverloads constructor(context: Context, attrs: Attribute
         set(v) { if (field != v) { field = v; invalidate() } }
     private val topScrim = Paint()
     private val blur: Any? = if (Build.VERSION.SDK_INT >= 31) BlurLayer(this) else null
+
+    override val liquidNode: Any? get() = if (Build.VERSION.SDK_INT >= 31) (blur as? BlurLayer)?.recorded else null
+    override val liquidView: View get() = this
 
     override fun dispatchDraw(canvas: Canvas) {
         val layer = blur
@@ -91,6 +94,11 @@ class GlassScaffold @JvmOverloads constructor(context: Context, attrs: Attribute
     private class BlurLayer(private val host: GlassScaffold) {
         private val content = RenderNode("glass-content")
         private val nodes = HashMap<GlassPane, RenderNode>()
+        private val lensKeys = HashMap<GlassPane, String>()
+
+        /** Nội dung đã vẽ ít nhất một lần, dock dùng lại để khúc xạ. */
+        var recorded: RenderNode? = null
+            private set
         private val at = IntArray(2)
         private val origin = IntArray(2)
         private val d = host.resources.displayMetrics.density
@@ -106,6 +114,7 @@ class GlassScaffold @JvmOverloads constructor(context: Context, attrs: Attribute
             content.setPosition(0, 0, host.width, host.height)
             host.drawOne(content.beginRecording(), 0)
             content.endRecording()
+            recorded = content
             canvas.drawRenderNode(content)
             drawTop(canvas)
             host.getLocationInWindow(origin)
@@ -132,15 +141,20 @@ class GlassScaffold @JvmOverloads constructor(context: Context, attrs: Attribute
         }
 
         private fun drawPane(canvas: Canvas, pane: GlassPane, x: Float, y: Float) {
-            val node = nodes.getOrPut(pane) {
-                RenderNode("glass-pane").apply {
-                    val radius = 26f * pane.resources.displayMetrics.density
-                    val vivid = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(1.5f) })
-                    setRenderEffect(RenderEffect.createChainEffect(
-                        RenderEffect.createColorFilterEffect(vivid),
-                        RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)))
-                    clipToOutline = true
-                }
+            val node = nodes.getOrPut(pane) { RenderNode("glass-pane").apply { clipToOutline = true } }
+            val key = "${pane.width}x${pane.height}"
+            if (lensKeys[pane] != key) {
+                lensKeys[pane] = key
+                val radius = 12f * d
+                val vivid = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(1.45f) })
+                val soft = RenderEffect.createChainEffect(
+                    RenderEffect.createColorFilterEffect(vivid),
+                    RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP))
+                val box = RectF(0f, 0f, pane.width.toFloat(), pane.height.toFloat())
+                val round = minOf(pane.radius, pane.height / 2f)
+                val deep = minOf(18f * d, pane.height / 2f)
+                node.setRenderEffect(
+                    if (Build.VERSION.SDK_INT >= 33) RenderEffect.createChainEffect(LiquidLens.effect(box, round, deep, deep * 1.25f, 0.35f), soft) else soft)
             }
             node.setPosition(0, 0, pane.width, pane.height)
             node.setOutline(Outline().apply { setRoundRect(0, 0, pane.width, pane.height, pane.radius) })
@@ -180,7 +194,7 @@ class GlassPane @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         accent = a.getBoolean(R.styleable.GlassPane_glassAccent, false)
         a.recycle()
         setWillNotDraw(false)
-        rim.strokeWidth = 1.3f * resources.displayMetrics.density
+        rim.strokeWidth = 0.9f * resources.displayMetrics.density
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
                 outline.setRoundRect(0, 0, view.width, view.height, radius)

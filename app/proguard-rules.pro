@@ -6,3 +6,5 @@
 -keepclassmembers class * { @com.android.apksig.internal.asn1.Asn1Field *; }
 -dontwarn com.android.apksig.**
 -keepclassmembers enum * { public static **[] values(); public static ** valueOf(java.lang.String); }
+# LiquidShape được gọi theo tên từ XML trong res/drawable nên R8 không tự thấy.
+-keep class com.example.coloros17icon.ui.widget.LiquidShape { <init>(); }

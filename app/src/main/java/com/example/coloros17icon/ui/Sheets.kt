@@ -24,6 +24,7 @@ import com.example.coloros17icon.databinding.SheetApplyBinding
 import com.example.coloros17icon.databinding.SheetIconBinding
 import com.example.coloros17icon.ui.adapter.AppGridAdapter
 import com.example.coloros17icon.ui.adapter.GridItem
+import com.example.coloros17icon.ui.widget.LiquidBehind
 import com.example.coloros17icon.ui.widget.Squish
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
@@ -37,6 +38,7 @@ object Sheets {
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
         padBottom(view)
         fixOldNavigationBar()
+        setOnShowListener { LiquidBehind.blur(this) }
     }
 
     /** Android 8.0 không đổi được nút điều hướng sang màu tối nên cần nền sẫm phía sau. */

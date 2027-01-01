@@ -99,87 +99,11 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/dock_height"
             android:clipChildren="false">
-            <com.example.coloros17icon.ui.widget.GlassPane
+            <com.example.coloros17icon.ui.widget.LiquidDockView
                 android:id="@+id/dock"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:orientation="horizontal"
-                android:padding="6dp"
-                app:glassRadius="32dp">
-            <LinearLayout
-                android:id="@+id/tab_pack"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@drawable/bg_nav_item"
-                android:gravity="center"
-                android:orientation="vertical">
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_nav_pack"
-                    app:tint="@color/nav_tint" />
-                <TextView
-                    style="@style/NavLabel"
-                    android:text="Bộ icon" />
-            </LinearLayout>
-            <LinearLayout
-                android:id="@+id/tab_apps"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@drawable/bg_nav_item"
-                android:gravity="center"
-                android:orientation="vertical">
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_nav_apps"
-                    app:tint="@color/nav_tint" />
-                <TextView
-                    style="@style/NavLabel"
-                    android:text="Ứng dụng" />
-            </LinearLayout>
-            <LinearLayout
-                android:id="@+id/tab_studio"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@drawable/bg_nav_item"
-                android:gravity="center"
-                android:orientation="vertical">
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_nav_studio"
-                    app:tint="@color/nav_tint" />
-                <TextView
-                    style="@style/NavLabel"
-                    android:text="Studio" />
-            </LinearLayout>
-            <LinearLayout
-                android:id="@+id/tab_more"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@drawable/bg_nav_item"
-                android:gravity="center"
-                android:orientation="vertical">
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_nav_more"
-                    app:tint="@color/nav_tint" />
-                <TextView
-                    style="@style/NavLabel"
-                    android:text="Tiện ích" />
-            </LinearLayout>
-            </com.example.coloros17icon.ui.widget.GlassPane>
+                android:layout_weight="1" />
             <com.example.coloros17icon.ui.widget.GlassPane
                 android:id="@+id/dock_apply"
                 android:layout_width="@dimen/dock_height"

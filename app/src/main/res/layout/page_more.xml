@@ -83,7 +83,7 @@
             style="@style/Btn"
             android:layout_marginTop="8dp"
             android:text="Nút nhanh trên thanh 2×1" />
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
             android:id="@+id/sw_day_night"
             style="@style/SwitchRow"
             android:text="Đổi kiểu theo sáng và tối" />
@@ -107,7 +107,7 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1" />
         </LinearLayout>
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
             android:id="@+id/sw_dots"
             style="@style/SwitchRow"
             android:text="Chấm thông báo trên widget" />
@@ -124,19 +124,19 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Cách dựng icon" />
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
             android:id="@+id/sw_real_logos"
             style="@style/SwitchRow"
             android:text="Dùng logo thật cho ứng dụng tải về" />
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
             android:id="@+id/sw_wallpaper"
             style="@style/SwitchRow"
             android:text="Kính trong nhuộm màu hình nền" />
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
             android:id="@+id/sw_power"
             style="@style/SwitchRow"
             android:text="Kính đặc hơn khi tiết kiệm pin" />
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <com.example.coloros17icon.ui.widget.LiquidSwitch
             android:id="@+id/sw_new_apps"
             style="@style/SwitchRow"
             android:text="Báo khi có ứng dụng mới cài" />

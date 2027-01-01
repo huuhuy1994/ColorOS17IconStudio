@@ -59,8 +59,8 @@
 
     <style name="Widget.Knob" parent="Widget.Material3.Slider">
         <item name="trackHeight">8dp</item>
-        <item name="thumbWidth">24dp</item>
-        <item name="thumbHeight">24dp</item>
+        <item name="thumbWidth">32dp</item>
+        <item name="thumbHeight">22dp</item>
         <item name="thumbColor">#FFFFFF</item>
         <item name="thumbElevation">4dp</item>
         <item name="thumbTrackGapSize">0dp</item>
@@ -140,14 +140,5 @@
         <item name="android:minHeight">52dp</item>
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">@color/text_primary</item>
-    </style>
-    <style name="NavLabel" parent="">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">2dp</item>
-        <item name="android:textSize">11sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textColor">@color/nav_tint</item>
-        <item name="android:maxLines">1</item>
     </style>
 </resources>
