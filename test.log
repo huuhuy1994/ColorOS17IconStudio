@@ -1,0 +1,53 @@
+
+> Configure project :app
+WARNING: The option setting 'android.enableResourceOptimizations=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 9.0 of the Android Gradle plugin.
+
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:dataBindingMergeDependencyArtifactsDebug
+> Task :app:generateDebugResValues FROM-CACHE
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:parseDebugLocalResources FROM-CACHE
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug FROM-CACHE
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:javaPreCompileDebug FROM-CACHE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugResources
+> Task :app:dataBindingGenBaseClassesDebug FROM-CACHE
+> Task :app:processDebugResources
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/ColorOS17IconStudio/ColorOS17IconStudio/app/src/main/java/com/example/coloros17icon/core/apps/InstalledAppsRepository.kt:80:45 Parameter 'context' is never used
+w: file:///home/runner/work/ColorOS17IconStudio/ColorOS17IconStudio/app/src/main/java/com/example/coloros17icon/core/render/MonoGlyph.kt:42:20 Variable 'head' initializer is redundant
+w: file:///home/runner/work/ColorOS17IconStudio/ColorOS17IconStudio/app/src/main/java/com/example/coloros17icon/core/render/MonoGlyph.kt:43:20 Variable 'tail' initializer is redundant
+w: file:///home/runner/work/ColorOS17IconStudio/ColorOS17IconStudio/app/src/main/java/com/example/coloros17icon/ui/MainActivity.kt:239:13 Variable 'dark' is never used
+w: file:///home/runner/work/ColorOS17IconStudio/ColorOS17IconStudio/app/src/main/java/com/example/coloros17icon/ui/MainActivity.kt:296:98 Unnecessary safe call on a non-null receiver of type Drawable
+w: file:///home/runner/work/ColorOS17IconStudio/ColorOS17IconStudio/app/src/main/java/com/example/coloros17icon/ui/widget/LiquidGlassKit.kt:366:54 'scaledDensity: Float' is deprecated. Deprecated in Java
+w: file:///home/runner/work/ColorOS17IconStudio/ColorOS17IconStudio/app/src/main/java/com/example/coloros17icon/ui/widget/LiquidGlassKit.kt:627:50 Parameter 'r' is never used
+w: file:///home/runner/work/ColorOS17IconStudio/ColorOS17IconStudio/app/src/main/java/com/example/coloros17icon/ui/widget/LiquidLayout.kt:177:57 'scaledDensity: Float' is deprecated. Deprecated in Java
+
+> Task :app:compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798814541905.json
+
+BUILD SUCCESSFUL in 28s
+26 actionable tasks: 20 executed, 6 from cache

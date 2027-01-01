@@ -1,0 +1,3 @@
+V2 Signer: certificate SHA-256 digest: e354e1d37d4340fafbcce14678493a6c67abb72b4ebd37b93877c6c17d190b0a
+package: name='com.example.coloros17icon.obsidian' versionCode='41046' versionName='4.2.0.46' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+application-label:'ColorOS 17 Icon Studio'
