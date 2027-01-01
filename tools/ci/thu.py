@@ -1,6 +1,7 @@
 from drv import *
 PKG="com.example.coloros17icon.obsidian"
 try:
+    quiet()
     say(adb("install","-r","-g","/tmp/out/app.apk",timeout=300))
     L=["Bộ icon","Ứng dụng","Studio","Tiện ích"]
     for mode,tag in (("yes","toi"),("no","sang")):
