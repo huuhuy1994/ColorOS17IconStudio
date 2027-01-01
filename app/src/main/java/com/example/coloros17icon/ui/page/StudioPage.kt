@@ -30,6 +30,8 @@ import com.example.coloros17icon.ui.MainActivity
 import com.example.coloros17icon.ui.Sheets
 import com.example.coloros17icon.ui.preview.IconPreviewCanvasView
 import com.example.coloros17icon.ui.widget.Chips
+import com.example.coloros17icon.ui.widget.LiquidEnv
+import com.example.coloros17icon.ui.widget.liquidSegment
 import com.example.coloros17icon.ui.widget.Squish
 import com.google.android.material.slider.Slider
 import java.util.concurrent.atomic.AtomicInteger
@@ -69,7 +71,19 @@ class StudioPage(private val host: MainActivity, parent: ViewGroup) : Page {
         Knob(b.sbPrism, b.sbPrismValue, { prefs.prismaticStrengthPct }, { prefs.prismaticStrengthPct = it }) { "$it%" }
     )
 
+    private val sections get() = listOf(b.secStyle, b.secTune, b.secApp, b.secSave)
+
+    /** Mỗi lần chỉ hiện một nhóm chỉnh, để hình xem trước luôn nằm trong tầm mắt. */
+    private fun showSection(i: Int) {
+        sections.forEachIndexed { k, v -> v.visibility = if (k == i) View.VISIBLE else View.GONE }
+        b.scroll.scrollTo(0, 0)
+        if (!LiquidEnv.still(host)) sections[i].apply { alpha = 0f; translationY = 14f * resources.displayMetrics.density; animate().alpha(1f).translationY(0f).setDuration(220L).start() }
+    }
+
     init {
+        b.preview.layoutParams = b.preview.layoutParams.apply { height = ((host.resources.configuration.screenHeightDp * 0.27f).coerceIn(160f, 260f) * host.resources.displayMetrics.density).toInt() }
+        b.seg.addView(liquidSegment(host, listOf("Kiểu", "Tinh chỉnh", "Từng app", "Lưu"), 0, host.dockStyle(), 48f, 14f) { showSection(it) })
+        listOf(b.btnCompare, b.btnBackdrop).forEach { it.setColorFilter(host.getColor(R.color.text_primary)) }
         buildPresets()
         glyphs.setup(GlyphStyle.entries, prefs.glyphStyle) { it.label }
         shapes.setup(IconShapeMode.entries, prefs.shapeMode) { it.label }
@@ -93,7 +107,8 @@ class StudioPage(private val host: MainActivity, parent: ViewGroup) : Page {
 
         b.btnCompare.setOnClickListener {
             b.preview.mode = if (b.preview.mode == IconPreviewCanvasView.Mode.COMPARE) IconPreviewCanvasView.Mode.SINGLE else IconPreviewCanvasView.Mode.COMPARE
-            b.btnCompare.text = if (b.preview.mode == IconPreviewCanvasView.Mode.COMPARE) "Xem một icon" else "So sánh màn hình chính"
+            b.btnCompare.contentDescription = if (b.preview.mode == IconPreviewCanvasView.Mode.COMPARE) "Xem một icon" else "So sánh màn hình chính"
+            b.btnCompare.isSelected = b.preview.mode == IconPreviewCanvasView.Mode.COMPARE
             renderPreview()
         }
         b.btnBackdrop.setOnClickListener {
@@ -270,7 +285,10 @@ class StudioPage(private val host: MainActivity, parent: ViewGroup) : Page {
 
     override fun onAppsChanged() { if (app != null && AppsStore.apps.none { it.key == app?.key }) app = null }
     override fun onStyleChanged() { renderPreview(); renderPresetIcons() }
-    override fun scrollToTop() = b.root.smoothScrollTo(0, 0)
-    override fun setInsets(top: Int, bottom: Int) = b.root.setPadding(0, top, 0, bottom)
+    override fun scrollToTop() = b.scroll.smoothScrollTo(0, 0)
+    override fun setInsets(top: Int, bottom: Int) {
+        b.root.setPadding(0, top, 0, 0)
+        b.scroll.setPadding(0, 0, 0, bottom)
+    }
     val currentKey: String? get() = app?.key
 }

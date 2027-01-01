@@ -27,4 +27,8 @@
     <color name="track">#1F2A4468</color>
     <color name="sheet">#F5F8FD</color>
     <color name="pane_shadow">#40203A66</color>
+    <!-- Màu nhận diện của các ô trên lưới -->
+    <color name="tile_blue">#1F6FD6</color>
+    <color name="tile_gold">#A8730B</color>
+    <color name="tile_violet">#7A4FD0</color>
 </resources>

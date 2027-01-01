@@ -20,7 +20,7 @@ import com.example.coloros17icon.core.apps.InstalledAppsRepository
 import com.example.coloros17icon.core.apps.NewAppWatcher
 import com.example.coloros17icon.core.render.LiquidIconRenderer
 import com.example.coloros17icon.core.render.PresetCatalog
-import com.example.coloros17icon.core.update.InAppUpdateManager
+import com.example.coloros17icon.core.update.AutoUpdate
 import com.example.coloros17icon.databinding.PageMoreBinding
 import com.example.coloros17icon.ui.AppsStore
 import com.example.coloros17icon.ui.MainActivity
@@ -90,9 +90,8 @@ class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
         b.btnRestore.setOnClickListener { host.restore() }
 
         // Cập nhật
-        val (name, code) = InAppUpdateManager.getCurrentVersionInfo(host)
-        b.version.text = "Đang dùng bản $name (build $code). Cài đè giữ nguyên cấu hình và widget."
-        b.etRepo.setText(prefs.githubUpdateRepo)
+        b.version.text = "Đang dùng bản ${AutoUpdate.version(host)}."
+        toggle(b.swAutoUpdate, AutoUpdate.enabled(host)) { AutoUpdate.setEnabled(host, it); syncUpdate() }
         b.btnUpdate.setOnClickListener { checkUpdate() }
         b.btnLocalApk.setOnClickListener { host.pickApk() }
 
@@ -141,6 +140,7 @@ class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
     private fun drawProfiles() {
         val list = prefs.getCustomProfiles()
         b.profilesEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        b.tileProfile.summary = if (list.isEmpty()) "Chưa lưu kiểu nào" else "${list.size} kiểu đã lưu"
         b.profiles.removeAllViews()
         val d = host.resources.displayMetrics.density
         list.forEach { p ->
@@ -172,33 +172,20 @@ class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
     }
 
     private fun checkUpdate() {
-        val repo = b.etRepo.text.toString().trim()
-        prefs.githubUpdateRepo = repo
-        status("Đang kiểm tra…")
-        InAppUpdateManager.checkLatestRelease(host, repo) { info, err ->
-            when {
-                err != null -> status(err)
-                info == null -> status("Không đọc được thông tin bản mới.")
-                !info.isNewer -> status("Bạn đang dùng bản mới nhất.")
-                else -> MaterialAlertDialogBuilder(host).setTitle("Có bản ${info.tagName}")
-                    .setMessage(info.notes.ifBlank { "Tải và cài đè lên bản hiện tại?" })
-                    .setPositiveButton("Tải và cài") { _, _ -> download(info) }
-                    .setNegativeButton("Để sau") { _, _ -> status("Có bản ${info.tagName}, chưa cài.") }
-                    .setOnCancelListener { status("Có bản ${info.tagName}, chưa cài.") }.show()
-            }
+        if (!AutoUpdate.canInstall(host)) { AutoUpdate.openPermission(host); return }
+        b.btnUpdate.isEnabled = false
+        AutoUpdate.checkNow(host) { state, pct, text ->
+            status(text)
+            b.updateProgress.visibility = if (state == AutoUpdate.DOWNLOADING) View.VISIBLE else View.GONE
+            b.updateProgress.max = 100
+            if (state == AutoUpdate.DOWNLOADING) b.updateProgress.setProgressCompat(pct, true)
+            if (state == AutoUpdate.LATEST || state == AutoUpdate.FAILED || state == AutoUpdate.NEED_PERMISSION) { b.btnUpdate.isEnabled = true; syncUpdate() }
         }
     }
 
-    private fun download(info: InAppUpdateManager.ReleaseInfo) {
-        b.updateProgress.visibility = View.VISIBLE
-        b.updateProgress.max = 100
-        InAppUpdateManager.downloadAndInstallInPlace(host, info.apkDownloadUrl,
-            onProgress = { pct ->
-                b.updateProgress.setProgressCompat(pct, true)
-                status(if (pct < 100) "Đang tải $pct%" else "Đã tải xong, xác nhận cài đặt trên màn hình.")
-                if (pct >= 100) b.updateProgress.visibility = View.GONE
-            },
-            onError = { b.updateProgress.visibility = View.GONE; status(it) })
+    private fun syncUpdate() {
+        b.tileUpdate.summary = AutoUpdate.status(host)
+        b.btnUpdate.text = if (AutoUpdate.canInstall(host)) "Cập nhật ngay" else "Cho phép cài bản mới"
     }
 
     fun status(text: String) {
@@ -206,7 +193,7 @@ class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
         b.updateStatus.text = text
     }
 
-    override fun refresh() { sync(); drawProfiles(); drawFolder() }
+    override fun refresh() { sync(); syncUpdate(); drawProfiles(); drawFolder() }
     override fun onStyleChanged() { drawFolder(); sync() }
     override fun scrollToTop() = b.root.smoothScrollTo(0, 0)
     override fun setInsets(top: Int, bottom: Int) = b.root.setPadding(0, top, 0, bottom)

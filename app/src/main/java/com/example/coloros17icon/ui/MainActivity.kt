@@ -44,6 +44,7 @@ import com.example.coloros17icon.ui.page.Page
 import com.example.coloros17icon.ui.page.StudioPage
 import com.example.coloros17icon.ui.preview.IconPreviewCanvasView
 import com.example.coloros17icon.ui.widget.LiquidDockView
+import com.example.coloros17icon.core.update.AutoUpdate
 import com.example.coloros17icon.ui.widget.LiquidStyle
 import com.example.coloros17icon.ui.widget.Squish
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -139,6 +140,7 @@ class MainActivity : AppCompatActivity() {
         prefs = IconStudioPrefs(this)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
+        b.root.postDelayed({ askAutoUpdate() }, 1600L)
         pack = PackPage(this, b.content)
         appsPage = AppsPage(this, b.content)
         studio = StudioPage(this, b.content)
@@ -180,6 +182,19 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         AppsStore.refresh(this)
         io { NewAppWatcher.scan(applicationContext) }.then { }
+    }
+
+    /** Màu của dock, dùng chung cho các thanh chọn nằm trong trang. */
+    fun dockStyle(): LiquidStyle = LiquidStyle.of(
+        resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES,
+        getColor(R.color.accent), getColor(R.color.text_primary), getColor(R.color.accent_top))
+
+    private fun askAutoUpdate() {
+        if (isFinishing || isDestroyed || !AutoUpdate.shouldAsk(this)) return
+        AutoUpdate.markAsked(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle("Để Icon Studio tự lên bản mới")
+            .setMessage("Bật “Cho phép cài ứng dụng từ nguồn này” một lần. Từ đó ứng dụng tự tải và tự cài khi bạn không dùng, gói icon và cấu hình giữ nguyên.")
+            .setPositiveButton("Mở cài đặt") { _, _ -> AutoUpdate.openPermission(this) }.setNegativeButton("Để sau", null).show()
     }
 
     override fun onResume() {
@@ -224,7 +239,7 @@ class MainActivity : AppCompatActivity() {
     private fun setupDock() {
         fun color(id: Int) = ContextCompat.getColor(this, id)
         val dark = resources.getBoolean(R.bool.dark)
-        b.dock.setStyle(LiquidStyle.of(dark, color(R.color.accent), color(R.color.text_primary), color(R.color.accent_top)))
+        b.dock.setStyle(dockStyle())
         b.dock.source = b.scaffold
         b.dock.setTabs(listOf(
             R.drawable.ic_nav_pack to "Bộ icon", R.drawable.ic_nav_apps to "Ứng dụng",

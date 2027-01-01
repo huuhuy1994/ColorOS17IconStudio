@@ -8,6 +8,10 @@ import androidx.core.content.ContextCompat
 import com.example.coloros17icon.core.apps.NewAppInstallReceiver
 import com.example.coloros17icon.core.apps.NewAppWatcher
 import com.example.coloros17icon.core.storage.IconStudioPrefs
+import com.example.coloros17icon.core.update.AutoUpdate
+import com.example.coloros17icon.ui.widget.BentoTile
+import com.example.coloros17icon.ui.widget.TileSkin
+import android.content.res.Configuration
 
 class IconStudioApp : Application() {
 
@@ -15,6 +19,11 @@ class IconStudioApp : Application() {
         super.onCreate()
         val prefs = IconStudioPrefs(this)
         applyNightMode(prefs.appUiThemeMode)
+        BentoTile.skin = { c ->
+            TileSkin({ ContextCompat.getDrawable(c, R.drawable.bg_card)!! }, c.getColor(R.color.text_primary), c.getColor(R.color.text_secondary), c.getColor(R.color.accent),
+                c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+        }
+        AutoUpdate.start(this)
         // PACKAGE_ADDED chỉ còn tới được receiver đăng ký lúc chạy; lượt quét định kỳ lo phần còn lại.
         ContextCompat.registerReceiver(this, NewAppInstallReceiver(), IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
