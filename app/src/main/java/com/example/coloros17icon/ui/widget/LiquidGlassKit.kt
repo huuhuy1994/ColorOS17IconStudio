@@ -624,7 +624,7 @@ class LiquidDockView @JvmOverloads constructor(context: Context, attrs: Attribut
         rec.save(); rec.scale(k, k, cx, cy); drawTabs(rec, true); rec.restore()
         n.endRecording()
         val box = RectF(lens).apply { offset(-l.toFloat(), -t.toFloat()) }
-        n.setRenderEffect(LiquidLens.effect(box, lr, 9f * d * p, 8f * d * p, 1f))
+        n.setRenderEffect(LiquidLens.effect(box, lr, 7f * d * p, 6f * d * p, 1f))
         canvas.drawRenderNode(n)
     }
 

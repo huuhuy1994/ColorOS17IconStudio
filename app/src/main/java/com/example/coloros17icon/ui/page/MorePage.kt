@@ -28,7 +28,7 @@ import com.example.coloros17icon.ui.Sheets
 import com.example.coloros17icon.ui.widget.Chips
 import com.example.coloros17icon.ui.widget.Squish
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.materialswitch.MaterialSwitch
+import com.example.coloros17icon.ui.widget.LiquidSwitch
 
 /** Widget, cách dựng icon, hồ sơ, xuất/sao lưu và cập nhật. */
 class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
@@ -101,7 +101,7 @@ class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
         sync()
     }
 
-    private fun toggle(sw: MaterialSwitch, on: Boolean, change: (Boolean) -> Unit) {
+    private fun toggle(sw: LiquidSwitch, on: Boolean, change: (Boolean) -> Unit) {
         sw.isChecked = on
         sw.setOnCheckedChangeListener { _, v -> change(v) }
     }
