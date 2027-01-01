@@ -27,7 +27,6 @@ import com.example.coloros17icon.ui.MainActivity
 import com.example.coloros17icon.ui.Sheets
 import com.example.coloros17icon.ui.widget.Chips
 import com.example.coloros17icon.ui.widget.Squish
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.example.coloros17icon.ui.widget.LiquidSwitch
 
 /** Widget, cách dựng icon, hồ sơ, xuất/sao lưu và cập nhật. */
@@ -95,6 +94,9 @@ class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
         b.btnUpdate.setOnClickListener { checkUpdate() }
         b.btnLocalApk.setOnClickListener { host.pickApk() }
 
+        b.tileGuide.onTap { Sheets.apply(host) }
+        b.tileTheme.onTap { host.cycleTheme() }
+
         listOf(b.btnFolderPick, b.btnFolderWidget, b.btnIconWidget, b.btnBarWidget, b.btnBarApp, b.btnDayPreset, b.btnNightPreset, b.btnNotifAccess,
             b.btnZip, b.btnComponents, b.btnBackup, b.btnRestore, b.btnUpdate, b.btnLocalApk).forEach { Squish.attach(it, 0.97f) }
         sync()
@@ -106,6 +108,7 @@ class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
     }
 
     private fun sync() {
+        b.tileTheme.summary = when (prefs.appUiThemeMode) { 1 -> "Luôn sáng"; 2 -> "Luôn tối"; else -> "Theo máy" }
         b.dayNightRow.visibility = if (prefs.autoDayNightSync) View.VISIBLE else View.GONE
         b.btnDayPreset.text = "Sáng: ${PresetCatalog.findById(prefs.lightSyncPresetId).shortName}"
         b.btnNightPreset.text = "Tối: ${PresetCatalog.findById(prefs.darkSyncPresetId).shortName}"
@@ -116,26 +119,14 @@ class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
 
     private fun pickPreset(title: String, current: String, set: (String) -> Unit) {
         val list = PresetCatalog.presets
-        MaterialAlertDialogBuilder(host).setTitle(title)
-            .setSingleChoiceItems(list.map { it.name }.toTypedArray(), list.indexOfFirst { it.id == current }) { d, i ->
-                set(list[i].id)
-                d.dismiss()
-                sync()
-                WidgetUpdates.refreshAll(host)
-            }.setNegativeButton("Đóng", null).show()
+        Sheets.choose(host, title, list.map { it.name to it.description }, list.indexOfFirst { it.id == current }) { i ->
+            set(list[i].id)
+            sync()
+            WidgetUpdates.refreshAll(host)
+        }
     }
 
-    private fun askProfileName() {
-        val d = host.resources.displayMetrics.density
-        val input = EditText(host, null, 0, R.style.Field).apply { hint = "Tên hồ sơ"; setSingleLine() }
-        val box = FrameLayout(host).apply {
-            setPadding((22 * d).toInt(), (8 * d).toInt(), (22 * d).toInt(), 0)
-            addView(input, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (50 * d).toInt()))
-        }
-        MaterialAlertDialogBuilder(host).setTitle("Lưu kiểu hiện tại").setView(box)
-            .setPositiveButton("Lưu") { _, _ -> prefs.saveCurrentAsProfile(input.text.toString()); drawProfiles() }
-            .setNegativeButton("Hủy", null).show()
-    }
+    private fun askProfileName() = Sheets.input(host, "Lưu kiểu hiện tại", "Tên hồ sơ", "Lưu hồ sơ") { prefs.saveCurrentAsProfile(it); drawProfiles() }
 
     private fun drawProfiles() {
         val list = prefs.getCustomProfiles()
@@ -155,8 +146,7 @@ class MorePage(private val host: MainActivity, parent: ViewGroup) : Page {
                 contentDescription = "Xóa hồ sơ ${p.name}"
                 scaleType = ImageView.ScaleType.CENTER
                 setOnClickListener {
-                    MaterialAlertDialogBuilder(host).setTitle("Xóa hồ sơ ${p.name}?")
-                        .setPositiveButton("Xóa") { _, _ -> prefs.deleteProfile(p.id); drawProfiles() }.setNegativeButton("Hủy", null).show()
+                    Sheets.ask(host, "Xóa hồ sơ ${p.name}?", "Kiểu đang dùng không đổi.", "Xóa hồ sơ", R.drawable.ic_trash, danger = true) { prefs.deleteProfile(p.id); drawProfiles() }
                 }
             }, LinearLayout.LayoutParams((48 * d).toInt(), (48 * d).toInt()))
             b.profiles.addView(row)

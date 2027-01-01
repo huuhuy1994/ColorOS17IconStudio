@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_base">#EDF2FA</color>
-    <color name="aurora_a">#66A8E8FF</color>
-    <color name="aurora_b">#5C9FF0D2</color>
-    <color name="aurora_c">#4DC9B8FF</color>
-    <color name="card">#CCFFFFFF</color>
-    <color name="card_low">#A6FFFFFF</color>
+    <color name="bg_base">#E9F1F8</color>
+    <color name="aurora_a">#8CA9F0EA</color>
+    <color name="aurora_b">#66C6D9FF</color>
+    <color name="aurora_c">#73DCCBFF</color>
+    <color name="card">#85FFFFFF</color>
+    <color name="card_low">#52FFFFFF</color>
     <color name="card_rim">#FFFFFFFF</color>
     <color name="card_rim_low">#2E8AA0C4</color>
     <color name="glass_bar">#8CFFFFFF</color>
     <color name="glass_bar_solid">#F2F9FBFF</color>
     <color name="glass_rim">#E6FFFFFF</color>
     <color name="glass_rim_low">#33FFFFFF</color>
-    <color name="chip">#C2FFFFFF</color>
-    <color name="chip_low">#8CFFFFFF</color>
+    <color name="chip">#70FFFFFF</color>
+    <color name="chip_low">#57FFFFFF</color>
     <color name="switch_off">#665A6E8C</color>
-    <color name="field">#B3FFFFFF</color>
+    <color name="field">#66FFFFFF</color>
     <color name="text_primary">#101C30</color>
     <color name="text_secondary">#55677F</color>
     <color name="accent">#0B8F78</color>
-    <color name="accent_top">#19B795</color>
-    <color name="accent_bottom">#0A8570</color>
+    <color name="accent_top">#14A583</color>
+    <color name="accent_bottom">#07775F</color>
     <color name="accent_soft">#1F0FA88A</color>
     <color name="on_accent">#FFFFFF</color>
     <color name="danger">#C62F3B</color>
@@ -31,4 +31,10 @@
     <color name="tile_blue">#1F6FD6</color>
     <color name="tile_gold">#A8730B</color>
     <color name="tile_violet">#7A4FD0</color>
+    <color name="lens">#EBFFFFFF</color>
+    <color name="lens_low">#8CFFFFFF</color>
+    <color name="sheet_top">#8CF3F8FF</color>
+    <color name="sheet_low">#70EEF3FF</color>
+    <color name="danger_top">#E8525C</color>
+    <color name="danger_low">#B92431</color>
 </resources>

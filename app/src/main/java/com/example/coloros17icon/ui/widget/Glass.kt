@@ -3,6 +3,14 @@ package com.example.coloros17icon.ui.widget
 import android.animation.TimeInterpolator
 import android.annotation.SuppressLint
 import android.content.Context
+import androidx.recyclerview.widget.RecyclerView
+import androidx.core.widget.NestedScrollView
+import android.graphics.drawable.Drawable
+import android.graphics.Rect
+import android.graphics.PixelFormat
+import android.graphics.ColorFilter
+import android.graphics.Color
+import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -31,16 +39,14 @@ import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import com.example.coloros17icon.R
 
-/** Nền chung của ứng dụng: màu phẳng với ba quầng sáng rất nhẹ để lớp kính nổi có cái để làm mờ. */
-class AuroraFrame @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
+/** Nền chung của ứng dụng: màu phẳng, ba quầng sáng và dải sáng uốn lượn cho kính bẻ cong. */
+class AuroraDrawable(private val context: Context) : Drawable() {
     private val paints = List(3) { Paint(Paint.ANTI_ALIAS_FLAG) }
     private val base = ContextCompat.getColor(context, R.color.bg_base)
 
-    init { setWillNotDraw(false) }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        if (w == 0 || h == 0) return
+    override fun onBoundsChange(b: Rect) {
+        val w = b.width().toFloat(); val h = b.height().toFloat()
+        if (w <= 0f || h <= 0f) return
         val c = intArrayOf(R.color.aurora_a, R.color.aurora_b, R.color.aurora_c).map { ContextCompat.getColor(context, it) }
         val r = maxOf(w, h) * 0.62f
         paints[0].shader = RadialGradient(w * 0.05f, h * 0.02f, r, c[0], c[0] and 0xFFFFFF, Shader.TileMode.CLAMP)
@@ -48,9 +54,81 @@ class AuroraFrame @JvmOverloads constructor(context: Context, attrs: AttributeSe
         paints[2].shader = RadialGradient(w * 0.15f, h * 1.02f, r, c[2], c[2] and 0xFFFFFF, Shader.TileMode.CLAMP)
     }
 
-    override fun onDraw(canvas: Canvas) {
+    override fun draw(canvas: Canvas) {
+        canvas.save(); canvas.clipRect(bounds)
         canvas.drawColor(base)
-        paints.forEach { canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), it) }
+        paints.forEach { canvas.drawRect(bounds, it) }
+        canvas.restore()
+    }
+
+    override fun setAlpha(alpha: Int) = Unit
+    override fun setColorFilter(colorFilter: ColorFilter?) = Unit
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.OPAQUE
+
+    companion object {
+        fun isDark(c: Context) = c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+        /** Nền đầy đủ cho một màn hình hoặc một bảng trượt. */
+        fun scene(c: Context): LiquidSceneDrawable = LiquidSceneDrawable(AuroraDrawable(c),
+            if (isDark(c)) LiquidRibbons(true, 0xFF19A38A.toInt(), 0xFF5B4FD0.toInt(), 0xFFB0528F.toInt())
+            else LiquidRibbons(false, 0xFF9CEADB.toInt(), 0xFFC9BBFB.toInt(), 0xFFF3B9DC.toInt()))
+    }
+}
+
+/** Khung nền của trang, kính bên trong tự nhìn thấy nền này. */
+class AuroraFrame @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : FrameLayout(context, attrs) {
+    init { LiquidScene.attach(this, AuroraDrawable.scene(context)) }
+}
+
+/** Trang cuộn mờ dần ở mép trên, để nội dung không cắt cụt dưới hình xem trước. */
+class TopFadeScrollView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : NestedScrollView(context, attrs) {
+    init { isVerticalFadingEdgeEnabled = true; setFadingEdgeLength((18f * resources.displayMetrics.density).toInt()) }
+    override fun getBottomFadingEdgeStrength() = 0f
+    override fun isPaddingOffsetRequired() = true
+    override fun getTopPaddingOffset() = -paddingTop
+}
+
+/** Cả lưới icon nằm trên một tấm kính, các ô cách nhau bằng vạch mảnh. */
+class GridGlass(private val columns: Int, private val headers: Int) : RecyclerView.ItemDecoration() {
+    private val box = RectF()
+    private val line = Paint()
+
+    override fun onDraw(c: Canvas, parent: RecyclerView, state: RecyclerView.State) {
+        val total = (parent.adapter?.itemCount ?: 0) - headers
+        if (total <= 0) return
+        val ctx = parent.context
+        val d = ctx.resources.displayMetrics.density
+        var top = Float.NaN; var bottom = 0f; var left = Float.MAX_VALUE; var right = 0f; var cell = 0f
+        val rows = java.util.TreeMap<Int, Float>()
+        for (i in 0 until parent.childCount) {
+            val v = parent.getChildAt(i)
+            val at = parent.getChildAdapterPosition(v) - headers
+            if (at < 0) continue
+            val y = v.top + v.translationY
+            if (at % columns == 0) { rows[at / columns] = y; left = minOf(left, v.left.toFloat()) }
+            right = maxOf(right, v.right.toFloat()); cell = v.width.toFloat()
+            top = if (top.isNaN()) y else minOf(top, y); bottom = maxOf(bottom, v.bottom + v.translationY)
+        }
+        if (top.isNaN() || rows.isEmpty()) return
+        val firstRow = rows.firstKey(); val lastRow = rows.lastKey()
+        // Hàng nằm ngoài màn hình vẫn thuộc cùng một tấm kính nên mép kính phải nằm ngoài tầm nhìn
+        val over = 70f * d
+        box.set(left, if (firstRow == 0) top - 4f * d else minOf(top, 0f) - over, maxOf(right, left + cell * columns),
+            if (lastRow == (total - 1) / columns) bottom + 4f * d else maxOf(bottom, parent.height.toFloat()) + over)
+        val dark = AuroraDrawable.isDark(ctx)
+        LiquidGlass.draw(c, parent, box, 28f * d, ctx.getColor(R.color.card), ctx.getColor(R.color.card_low), LiquidStyle.alpha(Color.WHITE, 0.22f), d, dark)
+        line.color = LiquidStyle.alpha(if (dark) Color.WHITE else 0xFF17304F.toInt(), if (dark) 0.11f else 0.085f)
+        val t = 0.8f * d
+        for ((row, y) in rows) if (row > 0) c.drawRect(box.left + 14f * d, y - t / 2, box.right - 14f * d, y + t / 2, line)
+        val y0 = maxOf(box.top + 14f * d, 0f); val y1 = minOf(box.bottom - 14f * d, parent.height.toFloat())
+        if (y1 > y0) for (k in 1 until columns) { val x = box.left + box.width() * k / columns; c.drawRect(x - t / 2, y0, x + t / 2, y1, line) }
+    }
+
+    override fun getItemOffsets(out: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
+        val at = parent.getChildAdapterPosition(view) - headers
+        if (at < 0) return
+        if (at < columns) out.top = (4f * view.resources.displayMetrics.density).toInt()
     }
 }
 
@@ -185,7 +263,6 @@ class GlassPane @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     val radius: Float
     private val accent: Boolean
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val rect = RectF()
 
     init {
@@ -194,7 +271,6 @@ class GlassPane @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         accent = a.getBoolean(R.styleable.GlassPane_glassAccent, false)
         a.recycle()
         setWillNotDraw(false)
-        rim.strokeWidth = 0.9f * resources.displayMetrics.density
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
                 outline.setRoundRect(0, 0, view.width, view.height, radius)
@@ -225,22 +301,17 @@ class GlassPane @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         return null
     }
 
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        fun col(id: Int) = ContextCompat.getColor(context, id)
-        if (accent) fill.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), col(R.color.accent_top), col(R.color.accent_bottom), Shader.TileMode.CLAMP)
-        else fill.color = col(if (Build.VERSION.SDK_INT >= 31) R.color.glass_bar else R.color.glass_bar_solid)
-        val hi = col(R.color.glass_rim)
-        val lo = col(R.color.glass_rim_low)
-        rim.shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), intArrayOf(hi, lo, lo, hi), floatArrayOf(0f, 0.4f, 0.65f, 1f), Shader.TileMode.CLAMP)
-    }
-
     override fun onDraw(canvas: Canvas) {
-        val half = rim.strokeWidth / 2
+        fun col(id: Int) = ContextCompat.getColor(context, id)
+        val d = resources.displayMetrics.density
         rect.set(0f, 0f, width.toFloat(), height.toFloat())
-        canvas.drawRoundRect(rect, radius, radius, fill)
-        rect.inset(half, half)
-        canvas.drawRoundRect(rect, radius - half, radius - half, rim)
+        val r = minOf(radius, rect.height() / 2, rect.width() / 2)
+        if (accent) LiquidGlass.draw(canvas, this, rect, r, col(R.color.accent_top), col(R.color.accent_bottom), LiquidStyle.alpha(Color.WHITE, 0.45f), d, true)
+        else {
+            fill.color = col(if (Build.VERSION.SDK_INT >= 31) R.color.glass_bar else R.color.glass_bar_solid)
+            canvas.drawRoundRect(rect, r, r, fill)
+            LiquidGlass.skin(canvas, rect, r, LiquidStyle.alpha(Color.WHITE, 0.25f), d, AuroraDrawable.isDark(context))
+        }
     }
 }
 

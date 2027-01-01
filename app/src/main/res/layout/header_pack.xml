@@ -7,8 +7,8 @@
     android:descendantFocusability="beforeDescendants"
     android:focusableInTouchMode="true"
     android:orientation="vertical"
-    android:paddingStart="6dp"
-    android:paddingEnd="6dp">
+    android:paddingStart="0dp"
+    android:paddingEnd="0dp">
 
     <!-- Ẩn khi đang tìm để ô tìm và kết quả không bị bàn phím che. -->
     <LinearLayout
@@ -77,11 +77,11 @@
             android:visibility="gone" />
 
         <TextView
-            style="@style/Text.Title"
+            style="@style/Text.Note"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:layout_marginStart="4dp"
+            android:layout_marginTop="18dp"
+            android:layout_marginStart="16dp"
             android:text="Icon vẽ sẵn" />
     </LinearLayout>
     <EditText
@@ -97,12 +97,12 @@
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="-18dp"
-        android:layout_marginEnd="-18dp"
-        android:paddingStart="18dp"
-        android:paddingEnd="18dp"
+        android:layout_marginStart="-14dp"
+        android:layout_marginEnd="-14dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
         android:layout_marginTop="12dp"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="12dp"
         android:clipToPadding="false"
         android:scrollbars="none">
         <LinearLayout

@@ -103,7 +103,8 @@ class StudioPage(private val host: MainActivity, parent: ViewGroup) : Page {
                 override fun onStopTrackingTouch(slider: Slider) = host.onStyleChanged()
             })
         }
-        b.btnReset.setOnClickListener { prefs.applyPreset(prefs.activePreset); prefs.lightAngleDeg = 90; styleChanged() }
+        b.tileReset.summary = "Đưa mọi thanh về kiểu đang chọn"
+        b.tileReset.onTap { prefs.applyPreset(prefs.activePreset); prefs.lightAngleDeg = 90; styleChanged() }
 
         b.btnCompare.setOnClickListener {
             b.preview.mode = if (b.preview.mode == IconPreviewCanvasView.Mode.COMPARE) IconPreviewCanvasView.Mode.SINGLE else IconPreviewCanvasView.Mode.COMPARE
@@ -115,23 +116,29 @@ class StudioPage(private val host: MainActivity, parent: ViewGroup) : Page {
             val all = IconPreviewCanvasView.Backdrop.entries
             b.preview.backdrop = all[(b.preview.backdrop.ordinal + 1) % all.size]
         }
-        b.btnPickApp.setOnClickListener { Sheets.pickApps(host, "Chọn ứng dụng để chỉnh", prefs, 1) { show(it.first()) } }
+        b.tileApp.onTap { Sheets.pickApps(host, "Chọn ứng dụng để chỉnh", prefs, 1) { show(it.first()) } }
         b.etText.addTextChangedListener { t -> if (!binding) editApp(quiet = true) { it.copy(customTextOrEmoji = t?.toString().orEmpty().trim()) } }
         b.etLabel.addTextChangedListener { t ->
             if (!binding) editApp(quiet = true) { ov -> ov.copy(customLabel = t?.toString().orEmpty().trim().takeIf { it != app?.label }.orEmpty()) }
         }
         b.btnImage.setOnClickListener { if (app != null) host.pickImage() }
-        b.btnClearApp.setOnClickListener {
-            val a = app ?: return@setOnClickListener
+        b.tileClear.onTap {
+            val a = app ?: return@onTap
+            if (prefs.getPerAppOverride(a) == null) { host.toast("${a.label} đang dùng kiểu chung"); return@onTap }
             prefs.removePerAppOverride(a)
             show(a)
             host.onStyleChanged()
             host.toast("${a.label} dùng lại kiểu chung")
         }
-        b.btnSave.setOnClickListener { save() }
-        b.btnPin.setOnClickListener { pin() }
-        b.btnWidget.setOnClickListener { app?.let(host::pinIconWidget) }
-        listOf(b.btnCompare, b.btnBackdrop, b.btnImage, b.btnClearApp, b.btnSave, b.btnPin, b.btnWidget).forEach { Squish.attach(it, 0.97f) }
+        b.tileSave.summary = "Ảnh PNG nền trong, ${prefs.exportResolutionPx} điểm ảnh"
+        b.tileSave.onTap { save() }
+        b.tilePin.summary = "Đặt icon này ra màn hình chính"
+        b.tilePin.onTap { pin() }
+        b.tileClean.summary = "Icon sạch, không có dấu lối tắt"
+        b.tileClean.onTap { app?.let(host::pinIconWidget) }
+        b.tileBefore.summary = "Xem cạnh icon gốc"
+        b.tileBefore.onTap { Sheets.compare(host) }
+        listOf(b.btnCompare, b.btnBackdrop, b.btnImage).forEach { Squish.attach(it, 0.97f) }
         syncControls()
     }
 
@@ -188,16 +195,21 @@ class StudioPage(private val host: MainActivity, parent: ViewGroup) : Page {
         accents.select(if (prefs.useCustomAccent) prefs.customAccentHex else "")
         val a = app
         val ov = a?.let { prefs.getPerAppOverride(it) }
-        b.cardApp.visibility = if (a == null) View.GONE else View.VISIBLE
-        b.appTitle.text = if (a == null) "" else "Riêng cho ${a.label}"
+        b.tileApp.summary = if (a == null) "Chạm để chọn" else "${a.label}, chạm để đổi"
         sources.select(if (ov?.catalogKey != null || ov?.hasCustomImage == true) null else ov?.source ?: IconSource.AUTO)
         strategies.select(when (ov?.forceStrategy) { IconRenderStrategy.FULL_BLEED_GLASS -> 1; IconRenderStrategy.FLOATING_GLYPH -> 2; null -> 0 })
         val text = ov?.customTextOrEmoji.orEmpty()
         if (b.etText.text.toString().trim() != text) b.etText.setText(text)
         val label = ov?.customLabel?.ifBlank { null } ?: a?.label.orEmpty()
         if (b.etLabel.text.toString().trim() != label) b.etLabel.setText(label)
-        b.btnClearApp.isEnabled = ov != null
-        b.btnClearApp.alpha = if (ov != null) 1f else 0.5f
+        b.tileGlyph.summary = prefs.glyphStyle.label
+        b.tileShape.summary = prefs.shapeMode.label
+        b.tileAccent.summary = if (prefs.useCustomAccent) GlobalCategoryPalette.unifiedAccentSwatches.firstOrNull { it.startHex == prefs.customAccentHex }?.name ?: prefs.customAccentHex else "Theo ứng dụng"
+        b.tileSource.summary = when { ov?.hasCustomImage == true -> "Ảnh của bạn"; ov?.catalogKey != null -> "Icon vẽ sẵn đã gán"; else -> (ov?.source ?: IconSource.AUTO).label }
+        b.tileFit.summary = when (ov?.forceStrategy) { IconRenderStrategy.FULL_BLEED_GLASS -> "Tràn khung"; IconRenderStrategy.FLOATING_GLYPH -> "Tách nét"; null -> "Tự động" }
+        b.tileText.summary = text.ifEmpty { "Chưa dùng" }
+        b.tileLabel.summary = label
+        b.tileClear.summary = if (ov != null) "Dùng lại kiểu chung cho riêng ứng dụng này" else "Đang dùng kiểu chung"
         binding = false
     }
 
