@@ -25,8 +25,9 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          GITHUB_RUN_NUMBER=900 gradle :app:assembleRelease --stacktrace 2>&1 | tee /tmp/out/build.log | tail -40
+          GITHUB_RUN_NUMBER=46 gradle :app:assembleRelease --stacktrace 2>&1 | tee /tmp/out/build.log | tail -40
           cp app/build/outputs/apk/release/app-release.apk /tmp/out/app.apk
+          B=$(ls -d ${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools/* | sort -V | tail -1); $B/apksigner verify --print-certs /tmp/out/app.apk | grep SHA-256 | head -3 | tee /tmp/out/chuky.txt; $B/aapt2 dump badging /tmp/out/app.apk | grep -E "^package|application-label:" | tee -a /tmp/out/chuky.txt
       - name: Unit test
         continue-on-error: true
         run: |
