@@ -37,4 +37,5 @@
     <color name="sheet_low">#70EEF3FF</color>
     <color name="danger_top">#E8525C</color>
     <color name="danger_low">#B92431</color>
+    <color name="thumb_edge">#33223C50</color>
 </resources>

@@ -62,7 +62,9 @@
         <item name="thumbWidth">32dp</item>
         <item name="thumbHeight">22dp</item>
         <item name="thumbColor">#FFFFFF</item>
-        <item name="thumbElevation">4dp</item>
+        <item name="thumbElevation">0dp</item>
+        <item name="thumbStrokeWidth">0.8dp</item>
+        <item name="thumbStrokeColor">@color/thumb_edge</item>
         <item name="thumbTrackGapSize">0dp</item>
         <item name="trackStopIndicatorSize">0dp</item>
         <item name="trackColorActive">@color/accent</item>

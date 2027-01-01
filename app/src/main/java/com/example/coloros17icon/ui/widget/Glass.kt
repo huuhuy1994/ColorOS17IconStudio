@@ -83,7 +83,11 @@ class AuroraFrame @JvmOverloads constructor(context: Context, attrs: AttributeSe
 
 /** Trang cuộn mờ dần ở mép trên, để nội dung không cắt cụt dưới hình xem trước. */
 class TopFadeScrollView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : NestedScrollView(context, attrs) {
-    init { isVerticalFadingEdgeEnabled = true; setFadingEdgeLength((18f * resources.displayMetrics.density).toInt()) }
+    init {
+        isVerticalFadingEdgeEnabled = true; setFadingEdgeLength((18f * resources.displayMetrics.density).toInt())
+        // Thanh chọn phía trên cần nhô ra ngoài khung nên trang cha không cắt; khung cuộn phải tự cắt để thẻ không trượt đè lên hình xem trước
+        outlineProvider = android.view.ViewOutlineProvider.BOUNDS; clipToOutline = true
+    }
     override fun getBottomFadingEdgeStrength() = 0f
     override fun isPaddingOffsetRequired() = true
     override fun getTopPaddingOffset() = -paddingTop
