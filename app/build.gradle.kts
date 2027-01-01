@@ -4,7 +4,7 @@ plugins {
 }
 
 // Khi build từ tag v4.1.0, phiên bản lấy đúng theo tag để trình cập nhật trong ứng dụng so sánh được.
-val baseVersion = System.getenv("GITHUB_REF_NAME")?.takeIf { it.matches(Regex("v\\d+(\\.\\d+){1,2}")) }?.removePrefix("v") ?: "4.1.0"
+val baseVersion = System.getenv("GITHUB_REF_NAME")?.takeIf { it.matches(Regex("v\\d+(\\.\\d+){1,2}")) }?.removePrefix("v") ?: "4.2.0"
 val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
 val computedVersionCode = 41000 + ciRunNumber
 val computedVersionName = if (ciRunNumber > 0) "$baseVersion.$ciRunNumber" else baseVersion
